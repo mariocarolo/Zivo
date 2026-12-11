@@ -304,7 +304,7 @@ export function PainelJoao() {
                 <p className="nota">O traço marca a referência de 75%. O acompanhamento segue por seis meses, em medições de 14 dias. Estas são as primeiras.</p>
               </>
             )}
-            {u.estado !== "aguardando" && <Fontes ids={["uso-bossa"]} rotulo="Evidência" />}
+            {u.estado !== "aguardando" && <Fontes ids={s.passo >= 5 ? ["uso-bossa", "emails-bossa-uso", "convite-treinamento"] : ["uso-bossa"]} rotulo="Evidência" />}
           </div>
           <div>
             <h4>Comportamento</h4>
