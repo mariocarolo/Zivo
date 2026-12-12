@@ -1,0 +1,16 @@
+{
+  "legivel": true,
+  "tipo_registro": "captura_de_conversa",
+  "transcricao": "[18 de agosto de 2026] 10:26 — Carla, preciso da lista de centros de custo da Cobalto até quinta. Sem ela, não conseguimos configurar os aprovadores na sexta para vocês testarem na segunda.",
+  "assunto": "outro_cliente_ou_projeto",
+  "trecho": "Carla, preciso da lista de centros de custo da Cobalto até quinta.",
+  "mostra_prazo": false,
+  "mostra_impacto": false,
+  "momento": "antes_do_prazo",
+  "momento_base": "data_visivel",
+  "momento_detalhe": "O separador de data da conversa mostra 18 de agosto de 2026 e a mensagem tem carimbo de 10:26, data anterior a 27/08, mas a mensagem trata de outro cliente.",
+  "comprova": "O registro mostra uma mensagem de 18/08/2026 dirigida a Carla, pedindo a lista de centros de custo da Cobalto até quinta e explicando que dela dependiam a configuração dos aprovadores na sexta e o teste na segunda.",
+  "nao_comprova": "Não trata da planilha de fornecedores autorizados da Aurora nem cita o André. Não estabelece nada sobre o que foi explicado ao André antes de quinta, 27/08, 12h.",
+  "conclusao": "outro_cliente",
+  "mensagem": "Li a mensagem de 18 de agosto de 2026: \"Carla, preciso da lista de centros de custo da Cobalto até quinta.\" Ela trata de outro cliente e de outro arquivo, não da planilha de fornecedores da Aurora. Por isso não comprova nada sobre o que você explicou ao André antes de quinta, 27/08, às 12h. Se você tiver a conversa com o André sobre a planilha, envie essa."
+}

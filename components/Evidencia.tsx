@@ -25,7 +25,7 @@ export function Vivo({ modelo, ms, oQue }: { modelo: string; ms: number; oQue: s
   return (
     <p className="vivo">
       <span className="vivo-marca" aria-hidden="true" />
-      {oQue} gerada agora pelo modelo de IA, a partir do que você enviou · {modelo} · {(ms / 1000).toFixed(1).replace(".", ",")} s
+      {oQue} gerada agora pelo modelo de IA · {modelo} · {(ms / 1000).toFixed(1).replace(".", ",")} s
     </p>
   );
 }
@@ -88,6 +88,8 @@ export function AnexarEvidencia() {
         ...x.evidencias,
         { id: novoId(), nome: pronto.nome, tipo: pronto.tipo, origem, miniatura: pronto.miniatura, previa: pronto.previa, em: Date.now(), gravada, antes: leituraAurora(x), resposta },
       ],
+      // Um registro novo pode mudar o resumo que vai para a Maria: a sinalização anterior deixa de valer.
+      contestada: false,
       uso: { ...x.uso, evidencias: x.uso.evidencias + 1 },
     }));
 
@@ -189,7 +191,7 @@ export function AnexarEvidencia() {
         </div>
       )}
       {cheio ? (
-        <p className="nota">Esta demonstração aceita até {LIMITES.evidenciasPorSessao} registros por sessão. Use Reiniciar demonstração para testar outros.</p>
+        <p className="nota">Esta demonstração aceita até {LIMITES.evidenciasPorSessao} registros por sessão. Use Reiniciar para testar outros.</p>
       ) : inativa ? (
         <>
           <div className="linha-botoes">
@@ -201,8 +203,8 @@ export function AnexarEvidencia() {
             </button>
           </div>
           <p className="nota">
-            Com a IA inativa, a demonstração usa só o exemplo: a mensagem de WhatsApp de terça-feira, 25/08, do João para o André (fictícia), com uma resposta gravada. O
-            resultado é sempre o mesmo. Arquivos próprios e os outros casos de teste voltam quando a IA estiver ativa.
+            Com a IA inativa, vale só o exemplo: uma mensagem fictícia de WhatsApp de terça-feira, 25/08, com uma resposta gravada. Arquivos próprios e os outros casos voltam
+            quando a IA estiver ativa.
           </p>
         </>
       ) : (
@@ -229,16 +231,11 @@ export function AnexarEvidencia() {
             />
           </div>
           <p className="nota">
-            O exemplo é uma captura fictícia de WhatsApp do João para o André, de terça-feira, 25/08. Ela é enviada ao modelo como qualquer arquivo seu. Formatos aceitos:{" "}
-            {LIMITES.formatos}. Imagens de até 12 MB, texto de até {LIMITES.textoCaracteres.toLocaleString("pt-BR")} caracteres. O modelo lê o texto do registro. Nome e foto do
-            contato não entram na análise.
+            O exemplo é uma captura fictícia de WhatsApp de terça-feira, 25/08, enviada ao modelo como qualquer arquivo seu. Formatos: {LIMITES.formatos}.
           </p>
           <details className="outros-casos" onToggle={(e) => e.currentTarget.open && aquecer()}>
             <summary>Testar outros casos</summary>
-            <p className="nota">
-              Arquivos fictícios e pequenos (até 110 KB) para ver quando a leitura muda em parte ou não muda. “Usar” envia o arquivo ao modelo; a espera é a leitura pela IA,
-              não o download. Você também pode baixar, alterar e anexar.
-            </p>
+            <p className="nota">Arquivos fictícios para ver quando a leitura muda em parte ou não muda. Você também pode baixar, alterar e anexar.</p>
             <ul>
               {OUTROS.map((o) => (
                 <li key={o.arquivo}>
@@ -286,63 +283,71 @@ export function RespostaDoAgente({ e }: { e: Evidencia }) {
 
   return (
     <div className="resposta-evidencia">
-      {e.gravada ? <Gravada oQue="Resposta" entrada="este mesmo exemplo" /> : <Vivo modelo={e.resposta.modelo} ms={e.resposta.ms} oQue="Resposta" />}
+      <div className={mudou ? "veredito veredito-mudou" : "veredito"}>
+        <p className="veredito-rotulo">{mudou ? "O que mudou" : "Nada muda"}</p>
+        <p>
+          {mudou ? (
+            <>
+              <strong>{feedbackAurora(depois).titulo}.</strong> {feedbackAurora(depois).texto}
+            </>
+          ) : (
+            semEfeito
+          )}
+        </p>
+        <p className="nota">{NAO_MUDA_AURORA} Este bloco é texto fixo, escolhido por regra a partir dos fatos que o modelo extraiu.</p>
+      </div>
+
+      {e.gravada ? <Gravada oQue="Leitura" entrada="este mesmo exemplo" /> : <Vivo modelo={e.resposta.modelo} ms={e.resposta.ms} oQue="Leitura" />}
       <p>{a.mensagem}</p>
 
-      <dl className="tres-partes">
-        <div>
-          <dt>Leitura anterior</dt>
-          <dd>
-            <strong>{feedbackAurora(e.antes).titulo}.</strong> {feedbackAurora(e.antes).texto}
-          </dd>
-        </div>
-        <div>
-          <dt>O que o registro mostra</dt>
-          <dd>
-            {a.trecho ? <blockquote>{a.trecho}</blockquote> : <p>O modelo não encontrou um trecho para citar.</p>}
-            {e.resposta.trechoConfere === false && <p className="nota">O trecho citado não aparece literalmente no arquivo. Confira no original.</p>}
-            <ul className="lista-simples">
-              {a.momento_detalhe && (
-                <li>
-                  <strong>Quando:</strong> {a.momento_detalhe}
-                </li>
-              )}
-              {a.comprova && (
-                <li>
-                  <strong>Comprova:</strong> {a.comprova}
-                </li>
-              )}
-              {a.nao_comprova && (
-                <li>
-                  <strong>Não comprova:</strong> {a.nao_comprova}
-                </li>
-              )}
-            </ul>
-          </dd>
-        </div>
-        <div className={mudou ? "mudou" : "nao-mudou"}>
-          <dt>{mudou ? "O que mudou" : "Nada muda"}</dt>
-          <dd>
-            {mudou ? (
-              <>
-                <strong>{feedbackAurora(depois).titulo}.</strong> {feedbackAurora(depois).texto}
-              </>
-            ) : (
-              semEfeito
-            )}
-            <p className="nota">{NAO_MUDA_AURORA}</p>
-          </dd>
-        </div>
-      </dl>
+      <details className="registro-detalhes">
+        <summary>Ver o que o registro mostra e a leitura anterior</summary>
+        <dl className="tres-partes">
+          <div>
+            <dt>Leitura anterior</dt>
+            <dd>
+              <strong>{feedbackAurora(e.antes).titulo}.</strong> {feedbackAurora(e.antes).texto}
+            </dd>
+          </div>
+          <div>
+            <dt>O que o registro mostra</dt>
+            <dd>
+              {a.trecho ? <blockquote>{a.trecho}</blockquote> : <p>O modelo não encontrou um trecho para citar.</p>}
+              {e.resposta.trechoConfere === false && <p className="nota">O trecho citado não aparece literalmente no arquivo. Confira no original.</p>}
+              <ul className="lista-simples">
+                {a.momento_detalhe && (
+                  <li>
+                    <strong>Quando:</strong> {a.momento_detalhe}
+                  </li>
+                )}
+                {a.comprova && (
+                  <li>
+                    <strong>Mostra:</strong> {a.comprova}
+                  </li>
+                )}
+                {a.nao_comprova && (
+                  <li>
+                    <strong>Não mostra:</strong> {a.nao_comprova}
+                  </li>
+                )}
+              </ul>
+            </dd>
+          </div>
+        </dl>
+        {a.transcricao && (
+          <>
+            <p className="nota">{e.gravada ? "Texto que o modelo leu no arquivo, na gravação:" : "Texto que o modelo leu no arquivo:"}</p>
+            <pre className="anexo-texto">{a.transcricao}</pre>
+          </>
+        )}
+        <p className="nota">O agente leu o conteúdo do arquivo. Ele não tem como autenticar quem enviou, quem recebeu nem se a mensagem foi entregue.</p>
+      </details>
 
       {e.resposta.divergiu && (
         <p className="nota">A conclusão escrita pelo modelo e a regra do protótipo divergiram neste registro. Valeu a leitura mais conservadora.</p>
       )}
-      {a.transcricao && (
-        <details>
-          <summary>{e.gravada ? "Ver o texto que o modelo leu no arquivo, na gravação" : "Ver o texto que o modelo leu no arquivo"}</summary>
-          <pre className="anexo-texto">{a.transcricao}</pre>
-        </details>
+      {e.resposta.ajustada && (
+        <p className="nota">A validação do protótipo retirou do texto do modelo uma frase que opinava sobre a leitura do caso ou sobre a causa do atraso. Essas conclusões saem só das regras.</p>
       )}
     </div>
   );

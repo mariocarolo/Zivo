@@ -409,10 +409,21 @@ textarea {
 }
 
 .perspectiva {
-  display: grid;
-  grid-template-columns: auto auto;
+  display: flex;
+  flex-direction: column;
   justify-self: start;
-  gap: 2px 0;
+  gap: 2px;
+}
+
+.perspectiva-opcoes {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.aba:disabled {
+  color: var(--linha-forte);
+  cursor: default;
+  border-bottom-color: transparent;
 }
 
 .perspectiva-rotulo {
@@ -546,14 +557,14 @@ textarea {
 /* ---------------------------------------------------------------- */
 
 .roteiro {
-  padding: 22px max(20px, calc((100vw - var(--largura)) / 2)) 24px;
+  padding: 14px max(20px, calc((100vw - var(--largura)) / 2)) 16px;
   border-bottom: 1px solid var(--linha);
 }
 
 .trilho {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  margin: 0 0 22px;
+  margin: 0 0 12px;
   padding: 0;
   list-style: none;
 }
@@ -564,16 +575,27 @@ textarea {
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  padding: 20px 8px 0 0;
+  padding: 40px 8px 0 0;
   font-size: 0.8125rem;
   line-height: 1.3;
   color: var(--tinta-3);
 }
 
+.trilho-capitulo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--tinta-2);
+}
+
 .trilho-item::before {
   content: "";
   position: absolute;
-  top: 5px;
+  top: 27px;
   left: 0;
   right: 0;
   height: 1px;
@@ -587,7 +609,7 @@ textarea {
 
 .trilho-marca {
   position: absolute;
-  top: 0;
+  top: 22px;
   left: 0;
   width: 11px;
   height: 11px;
@@ -605,7 +627,7 @@ textarea {
 }
 
 .trilho-atual .trilho-marca {
-  top: -2px;
+  top: 20px;
   left: -2px;
   width: 15px;
   height: 15px;
@@ -633,21 +655,22 @@ textarea {
 }
 
 .roteiro h1 {
-  max-width: 36ch;
-  font-size: clamp(1.625rem, 1.1rem + 1.9vw, 2.375rem);
-  line-height: 1.12;
+  max-width: 46ch;
+  font-size: clamp(1.375rem, 1rem + 1.1vw, 1.75rem);
+  line-height: 1.16;
   text-wrap: balance;
 }
 
 .roteiro-quando {
-  margin: 10px 0 6px;
-  font-size: 0.875rem;
+  margin: 0 0 4px;
+  font-size: 0.8125rem;
   color: var(--tinta-3);
 }
 
 .roteiro-guia {
-  max-width: 68ch;
-  margin: 0;
+  max-width: 76ch;
+  margin: 6px 0 0;
+  font-size: 0.9375rem;
   color: var(--tinta-2);
 }
 
@@ -655,8 +678,8 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 10px;
-  max-width: 360px;
+  gap: 6px 10px;
+  max-width: 520px;
 }
 
 .roteiro-navegacao {
@@ -697,7 +720,7 @@ textarea {
 /* ---------------------------------------------------------------- */
 
 .conteudo {
-  padding: 28px max(20px, calc((100vw - var(--largura)) / 2)) 56px;
+  padding: 20px max(20px, calc((100vw - var(--largura)) / 2)) 56px;
 }
 
 .conteudo:focus {
@@ -1903,6 +1926,815 @@ p.email-corpo {
 }
 
 /* ---------------------------------------------------------------- */
+/* Abertura                                                          */
+/* ---------------------------------------------------------------- */
+
+.topo-intro {
+  grid-template-columns: auto 1fr;
+}
+
+.topo-intro .topo-acoes {
+  grid-column: 2;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  align-items: center;
+  gap: 32px 64px;
+  min-height: calc(100vh - 150px);
+  padding: 40px max(20px, calc((100vw - var(--largura)) / 2)) 56px;
+}
+
+.intro:focus {
+  outline: none;
+}
+
+.intro-sobre {
+  margin-bottom: 14px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-3);
+}
+
+.intro h1 {
+  max-width: 20ch;
+  margin-bottom: 22px;
+  font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.intro-texto > p {
+  max-width: 62ch;
+  font-size: 1.0625rem;
+  color: var(--tinta-2);
+}
+
+.intro-acao {
+  margin-top: 14px;
+  min-height: 52px;
+  padding: 12px 24px;
+  font-size: 1.0625rem;
+}
+
+.intro-pessoas {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intro-pessoas li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 0;
+  padding: 18px;
+  background: var(--branco);
+  border: 1px solid var(--tinta);
+}
+
+.intro-pessoas li p {
+  grid-column: 2;
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--tinta-2);
+}
+
+.intro-pessoas li p:first-of-type {
+  display: flex;
+  flex-direction: column;
+  color: var(--tinta);
+}
+
+.intro-pessoas strong {
+  font-family: var(--titulo);
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.intro-pessoas li p:first-of-type span {
+  font-size: 0.875rem;
+  color: var(--tinta-3);
+}
+
+.intro-avatar {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--tinta);
+  color: var(--branco);
+  font-family: var(--titulo);
+  font-size: 1.25rem;
+}
+
+.intro-avatar-maria {
+  background: var(--vermelho);
+}
+
+/* ---------------------------------------------------------------- */
+/* Painel do João                                                    */
+/* ---------------------------------------------------------------- */
+
+.painel h3 {
+  font-size: 1.25rem;
+  margin-bottom: 10px;
+}
+
+.saudacao {
+  margin-bottom: 16px;
+}
+
+.saudacao h2 {
+  font-size: 1.75rem;
+  margin-bottom: 2px;
+}
+
+.saudacao p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  color: var(--tinta-2);
+}
+
+.painel-abertura {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: 16px 24px;
+  margin-bottom: 22px;
+}
+
+.projetos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.projetos > li {
+  margin: 0;
+  padding: 14px 16px 10px;
+  background: var(--branco);
+  border: 1px solid var(--linha-forte);
+  font-size: 0.9375rem;
+}
+
+.projetos > li > p {
+  margin-bottom: 6px;
+}
+
+.projeto-nome {
+  font-family: var(--titulo);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.projeto-rotulo {
+  margin-top: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tinta-3);
+}
+
+.projetos ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.projetos ul li {
+  position: relative;
+  margin: 0 0 3px;
+  padding-left: 14px;
+}
+
+.projetos ul li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--tinta);
+}
+
+.projetos .fontes {
+  margin: 4px 0 0;
+}
+
+.foco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.foco > p {
+  flex: 1;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 14px 16px;
+  background: var(--branco);
+  border: 1px solid var(--tinta);
+  border-left-width: 4px;
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.indicador {
+  padding: 16px 16px 8px;
+  background: var(--branco);
+  border: 1px solid var(--linha-forte);
+}
+
+.indicador > h4 {
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+}
+
+.indicador-valor {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.indicador-valor strong {
+  font-family: var(--titulo);
+  font-size: 2.5rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.indicador-valor span {
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}
+
+.indicador-espera strong {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--tinta-3);
+}
+
+.por-projeto {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linha);
+  font-size: 0.9375rem;
+}
+
+.por-projeto li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--linha);
+}
+
+.por-projeto li span:last-child {
+  font-weight: 600;
+  text-align: right;
+}
+
+.por-projeto .por-projeto-espera {
+  font-weight: 400;
+  color: var(--tinta-3);
+}
+
+.observamos h5,
+.dica h5 {
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+  color: var(--tinta-3);
+}
+
+.observamos p {
+  font-size: 0.9375rem;
+}
+
+.dica {
+  margin: 0 0 10px;
+  padding: 10px 12px 2px;
+  background: var(--papel);
+  border-left: 3px solid var(--vermelho);
+}
+
+.dica h5 {
+  color: var(--vermelho-escuro);
+}
+
+.dica p {
+  margin-bottom: 6px;
+  font-size: 0.9375rem;
+}
+
+.dica .nota {
+  font-size: 0.8125rem;
+}
+
+.indicador-detalhes {
+  border-top: 1px solid var(--linha);
+  font-size: 0.9375rem;
+}
+
+.indicador-detalhes > summary {
+  font-size: 0.875rem;
+}
+
+.indicador .medicoes {
+  margin-top: 0;
+}
+
+.indicador .medicoes li {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* ---------------------------------------------------------------- */
+/* Painel da Maria: visão da equipe e relatório sob demanda          */
+/* ---------------------------------------------------------------- */
+
+.painel-maria.com-relatorio {
+  display: grid;
+  grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.painel-maria .painel-topo {
+  margin-bottom: 14px;
+}
+
+.equipe-totais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  background: var(--branco);
+  border: 1px solid var(--tinta);
+}
+
+.equipe-totais li {
+  flex: 1 1 150px;
+  margin: 0;
+  padding: 10px 14px;
+  border-right: 1px solid var(--linha);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--tinta-2);
+}
+
+.equipe-totais li:last-child {
+  border-right: 0;
+}
+
+.equipe-totais strong {
+  display: block;
+  font-family: var(--titulo);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--tinta);
+}
+
+.equipe-totais .total-decisao strong {
+  color: var(--vermelho-escuro);
+}
+
+.equipe-lista {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.membro {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 220px) auto;
+  align-items: center;
+  gap: 6px 20px;
+  margin: 0 0 -1px;
+  padding: 12px 16px;
+  background: var(--branco);
+  border: 1px solid var(--linha-forte);
+}
+
+.membro-decisao {
+  border-left: 4px solid var(--vermelho);
+}
+
+.membro-quem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.membro p {
+  margin: 0;
+}
+
+.membro-nome {
+  font-family: var(--titulo);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.membro-situacao {
+  font-size: 0.9375rem;
+}
+
+.membro-acao {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.membro-acao span {
+  font-weight: 400;
+  color: var(--tinta-3);
+}
+
+.membro-exemplo {
+  max-width: 150px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--tinta-3);
+}
+
+.com-relatorio .membro {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.com-relatorio .membro-exemplo {
+  max-width: none;
+}
+
+.equipe-demais {
+  padding: 4px 16px;
+  border: 1px solid var(--linha);
+  font-size: 0.9375rem;
+}
+
+.relatorio-area {
+  scroll-margin-top: 12px;
+}
+
+.painel-maria .relatorio {
+  margin: 0;
+  padding: 18px 20px 8px;
+}
+
+.relatorio-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--linha);
+}
+
+.relatorio-topo h3 {
+  font-size: 1.5rem;
+  margin-bottom: 2px;
+}
+
+.relatorio-topo .nota {
+  margin: 0;
+}
+
+.recomendacao > h4 {
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+  color: var(--tinta-3);
+}
+
+.recomendacao .decisao-proposta {
+  max-width: 52ch;
+  margin-bottom: 16px;
+}
+
+.recomendacao-colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 8px 32px;
+  margin-bottom: 8px;
+}
+
+.recomendacao-colunas h4 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--tinta);
+}
+
+.incertezas li {
+  position: relative;
+  margin-bottom: 8px;
+  padding-left: 16px;
+  font-size: 0.9375rem;
+  color: var(--tinta-2);
+}
+
+.incertezas li::before {
+  content: "?";
+  position: absolute;
+  left: 0;
+  font-weight: 600;
+  color: var(--ambar);
+}
+
+.escolhas {
+  margin: 8px 0 14px;
+  padding: 14px 16px 6px;
+  border: 2px solid var(--tinta);
+}
+
+.escolhas legend {
+  padding: 0 6px;
+  font-family: var(--titulo);
+  font-size: 1.25rem;
+}
+
+.escolha {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linha);
+  cursor: pointer;
+}
+
+.escolha input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--vermelho);
+}
+
+.escolha strong {
+  font-weight: 500;
+}
+
+.escolha .etiqueta {
+  margin-left: 8px;
+}
+
+.escolhas .linha-botoes {
+  margin-top: 12px;
+}
+
+.relatorio-detalhes {
+  margin-bottom: 10px;
+  border-top: 1px solid var(--linha);
+}
+
+.relatorio-detalhes > summary {
+  padding: 10px 0;
+}
+
+.relatorio-resultado h5 {
+  font-family: var(--titulo);
+  font-size: 1.125rem;
+  font-weight: 400;
+}
+
+.senioridade {
+  margin: 0 0 12px;
+  padding: 4px 14px;
+  border: 1px dashed var(--linha-forte);
+  font-size: 0.9375rem;
+}
+
+.senioridade caption {
+  padding: 10px 0 6px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.senioridade caption .situacao {
+  margin-left: 8px;
+  font-weight: 400;
+}
+
+.decisao-registro .fatos {
+  margin: 8px 0;
+}
+
+.decisao-registro p {
+  margin-bottom: 4px;
+}
+
+/* ---------------------------------------------------------------- */
+/* Visão da liderança                                                */
+/* ---------------------------------------------------------------- */
+
+.lideranca-sinais {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  background: var(--branco);
+  border: 1px solid var(--tinta);
+}
+
+.lideranca-sinais li {
+  margin: 0;
+  padding: 14px 14px 6px;
+  border-right: 1px solid var(--linha);
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}
+
+.lideranca-sinais li:last-child {
+  border-right: 0;
+}
+
+.sinal-rotulo {
+  min-height: 2.6em;
+  margin-bottom: 4px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tinta);
+}
+
+.sinal-valor {
+  margin-bottom: 4px;
+  font-family: var(--titulo);
+  font-size: 2.25rem;
+  line-height: 1.05;
+  color: var(--tinta);
+}
+
+.lideranca-equipes {
+  margin-bottom: 20px;
+  padding: 2px 16px;
+  border: 1px solid var(--linha);
+}
+
+.tabela-total th,
+.tabela-total td {
+  font-weight: 600;
+  border-top: 1px solid var(--tinta);
+}
+
+.gargalo {
+  margin-bottom: 20px;
+  padding: 20px 20px 12px;
+  background: var(--branco);
+  border: 2px solid var(--tinta);
+}
+
+.gargalo .decisao-proposta {
+  max-width: 44ch;
+}
+
+.gargalo > p {
+  max-width: 82ch;
+}
+
+.proposta {
+  margin: 14px 0 6px;
+  padding: 14px 16px 6px;
+  background: var(--papel);
+  border-left: 3px solid var(--vermelho);
+}
+
+.proposta h4 {
+  color: var(--vermelho-escuro);
+}
+
+.proposta > p:first-of-type {
+  font-family: var(--titulo);
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+.piloto-objetivos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 28px;
+}
+
+.piloto-objetivos h4 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--tinta);
+}
+
+.medida {
+  border-bottom: 1px solid var(--linha);
+  font-size: 0.9375rem;
+}
+
+.medida .fatos > div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+/* ---------------------------------------------------------------- */
+/* Conversa: conclusão primeiro, privacidade, ligação com a Aurora   */
+/* ---------------------------------------------------------------- */
+
+.veredito {
+  margin-bottom: 12px;
+  padding: 12px 14px 4px;
+  background: var(--papel);
+  border: 1px solid var(--tinta);
+}
+
+.veredito-mudou {
+  background: var(--verde-fundo);
+  border-color: var(--verde);
+}
+
+.veredito-rotulo {
+  margin-bottom: 4px;
+  font-family: var(--titulo);
+  font-size: 1.125rem;
+}
+
+.veredito-mudou .veredito-rotulo::before {
+  content: "✓ ";
+}
+
+.veredito p {
+  margin-bottom: 8px;
+}
+
+.registro-detalhes {
+  margin: 8px 0;
+  font-size: 0.9375rem;
+}
+
+.registro-detalhes .tres-partes {
+  margin-top: 4px;
+}
+
+.para-maria {
+  margin: 16px 0 16px 48px;
+  padding: 14px 16px 12px;
+  background: var(--branco);
+  border: 1px solid var(--tinta);
+  border-left-width: 4px;
+}
+
+.para-maria h3 {
+  margin-bottom: 8px;
+  font-size: 1.1875rem;
+}
+
+.para-maria blockquote {
+  margin: 0 0 10px;
+}
+
+.para-maria-contestada {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--ambar-fundo);
+  border: 1px solid var(--ambar);
+  font-size: 0.9375rem;
+}
+
+.ligacao-aurora {
+  margin-bottom: 16px;
+  padding: 12px 14px 4px;
+  background: var(--papel);
+  border-left: 3px solid var(--tinta);
+}
+
+.ligacao-aurora p {
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+}
+
+/* ---------------------------------------------------------------- */
 /* Telas menores                                                     */
 /* ---------------------------------------------------------------- */
 
@@ -2154,5 +2986,136 @@ p.email-corpo {
 
   .linha-botoes .botao:not(.botao-quieto) {
     flex: 1 1 auto;
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* Telas menores: revisão em capítulos                               */
+/* ---------------------------------------------------------------- */
+
+.roteiro-capitulo {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .painel-maria.com-relatorio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .com-relatorio .membro {
+    grid-template-columns: 170px minmax(0, 1fr) minmax(0, 220px) auto;
+  }
+
+  .lideranca-sinais {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lideranca-sinais li {
+    border-bottom: 1px solid var(--linha);
+  }
+}
+
+@media (max-width: 1000px) {
+  .indicadores,
+  .painel-abertura,
+  .piloto-objetivos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trilho-capitulo {
+    display: none;
+  }
+
+  .roteiro-capitulo {
+    display: inline;
+  }
+
+  .trilho-item {
+    padding-top: 18px;
+  }
+
+  .trilho-item::before {
+    top: 5px;
+  }
+
+  .trilho-marca {
+    top: 0;
+  }
+
+  .trilho-atual .trilho-marca {
+    top: -2px;
+  }
+}
+
+@media (max-width: 860px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-height: 0;
+    padding-top: 28px;
+  }
+
+  .membro,
+  .com-relatorio .membro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .membro-exemplo {
+    max-width: none;
+  }
+
+  .recomendacao-colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .para-maria {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .intro {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .projetos,
+  .lideranca-sinais {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lideranca-sinais li {
+    border-right: 0;
+  }
+
+  .sinal-rotulo {
+    min-height: 0;
+  }
+
+  .perspectiva-opcao {
+    flex: 1 1 auto;
+  }
+
+  .trilho-item {
+    padding-top: 14px;
+  }
+
+  .gargalo {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* Três papéis no último evento: em telas estreitas, os botões quebram de linha e o papel entre parênteses some. */
+@media (max-width: 860px) {
+  .perspectiva-opcoes {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+}
+
+@media (max-width: 520px) {
+  .perspectiva-opcao span {
+    display: none;
   }
 }

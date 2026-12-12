@@ -19,7 +19,8 @@ import {
   type Cliente,
   type FonteId,
 } from "@/lib/records";
-import { evidenciaDecisiva } from "@/lib/sessao";
+import { ORIGEM_DO_REGISTRO, fatosAurora, resumoParaMaria } from "@/lib/fatos";
+import { evidenciaDecisiva, momento } from "@/lib/sessao";
 import { CartaEmail, Gaveta, Situacao } from "./base";
 import { useApp } from "./contexto";
 
@@ -251,7 +252,7 @@ function Conteudo({ id }: { id: FonteId }) {
               <p>{m.corpo}</p>
             </div>
           </article>
-          <p className="nota">{FILA_ENGENHARIA.texto} Por isso a fila entra como contexto e não como alerta para a Maria.</p>
+          <p className="nota">{FILA_ENGENHARIA.texto}</p>
         </>
       );
     }
@@ -305,7 +306,7 @@ function Conteudo({ id }: { id: FonteId }) {
               <dt>Convidados</dt>
               <dd>{t.convidados} pessoas de Operações, Comercial e outras áreas que não participaram em 30/09</dd>
             </div>
-            {s.passo >= 6 && (
+            {momento(s) >= 6 && (
               <div>
                 <dt>Presença</dt>
                 <dd>
@@ -330,10 +331,12 @@ function Conteudo({ id }: { id: FonteId }) {
             <dt>Cargo</dt>
             <dd>{PESSOAS.joao.cargo}</dd>
           </div>
-          <div>
-            <dt>Nível</dt>
-            <dd>{NIVEL_ROTULO[PESSOAS.joao.nivel]}</dd>
-          </div>
+          {s.persona !== "joao" && (
+            <div>
+              <dt>Nível</dt>
+              <dd>{NIVEL_ROTULO[PESSOAS.joao.nivel]}</dd>
+            </div>
+          )}
           <div>
             <dt>Gestora</dt>
             <dd>
@@ -359,11 +362,22 @@ function Conteudo({ id }: { id: FonteId }) {
       );
     }
     case "evidencia-anexada": {
+      // A gestão e a liderança nunca veem o arquivo, a citação nem o texto da conversa pessoal: só o resumo.
+      if (s.persona !== "joao") {
+        return (
+          <>
+            <p className="nota">{ORIGEM_DO_REGISTRO}</p>
+            <h3>Resumo do registro</h3>
+            <blockquote>{resumoParaMaria(fatosAurora(s))}</blockquote>
+            <p className="nota">O arquivo original e o conteúdo da conversa ficam só com o João. Este resumo é o texto que ele viu antes de o relatório chegar a você.</p>
+          </>
+        );
+      }
       const e = evidenciaDecisiva(s);
       if (!e) return <p className="nota">Nenhum registro anexado mudou a leitura do caso.</p>;
       return (
         <>
-          <p className="nota">Registro anexado pelo João na conversa privada com o agente. O agente não tem acesso ao WhatsApp nem a canais pessoais: só lê o que o João anexa.</p>
+          <p className="nota">Registro que você anexou na conversa privada com o agente. A Maria não vê este arquivo nem o trecho abaixo; ela lê só o resumo.</p>
           {e.miniatura && <img className="anexo-imagem" src={e.miniatura} alt={`Miniatura do registro anexado: ${e.nome}`} />}
           <h3>Trecho citado pelo modelo</h3>
           <blockquote>{e.resposta.analise.trecho || "Sem trecho citado."}</blockquote>
@@ -373,14 +387,16 @@ function Conteudo({ id }: { id: FonteId }) {
               <dd>{e.resposta.analise.momento_detalhe}</dd>
             </div>
             <div>
-              <dt>O que comprova</dt>
+              <dt>O que mostra</dt>
               <dd>{e.resposta.analise.comprova}</dd>
             </div>
             <div>
-              <dt>O que não comprova</dt>
+              <dt>O que não mostra</dt>
               <dd>{e.resposta.analise.nao_comprova}</dd>
             </div>
           </dl>
+          <h3>O que a Maria lê</h3>
+          <blockquote>{resumoParaMaria(fatosAurora(s))}</blockquote>
         </>
       );
     }
@@ -388,8 +404,9 @@ function Conteudo({ id }: { id: FonteId }) {
 }
 
 export function GavetaFontes() {
-  const { fonte, fecharFonte } = useApp();
-  const meta = fonte ? FONTES[fonte] : null;
+  const { s, fonte, fecharFonte } = useApp();
+  const base = fonte ? FONTES[fonte] : null;
+  const meta = base && fonte === "evidencia-anexada" && s.persona !== "joao" ? { ...base, titulo: "Resumo do registro enviado pelo João" } : base;
   return (
     <Gaveta aberta={!!fonte} aoFechar={fecharFonte} titulo={meta?.titulo ?? ""} sobretitulo={meta?.sistema}>
       {meta?.ficticia && <p className="aviso-ficticio">{meta.ficticia}</p>}

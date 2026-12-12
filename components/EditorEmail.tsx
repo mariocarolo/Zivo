@@ -5,7 +5,8 @@ import { LIMITES, type FonteRevisao, type RespostaRegistro, type RespostaRevisao
 import { chamar } from "@/lib/api";
 import { diferencas } from "@/lib/diferencas";
 import type { FonteId } from "@/lib/records";
-import { MODELO_GRAVADO, REVISAO_GRAVADA, valeRevisaoGravada } from "@/lib/gravadas";
+import { auroraParaBossa, fatosAurora } from "@/lib/fatos";
+import { MODELO_GRAVADO, REVISAO_GRAVADA, revisaoGravada, valeRevisaoGravada } from "@/lib/gravadas";
 import { SUGESTAO_BOSSA } from "@/lib/records";
 import { classificarPonto, leituraAurora, partiuDaSugestao, type Envio } from "@/lib/sessao";
 import { Fonte } from "./base";
@@ -17,7 +18,6 @@ const FONTE_DA_MUDANCA: Record<FonteRevisao, { id: FonteId; rotulo: string }> = 
   cronograma_importacao: { id: "cronograma-bossa", rotulo: "Cronograma da Bossa: importação pela Engenharia" },
   cronograma_teste: { id: "cronograma-bossa", rotulo: "Cronograma da Bossa: data do teste" },
   papel_do_bruno: { id: "cronograma-bossa", rotulo: "Cronograma da Bossa: quem envia a planilha" },
-  aprendizado_aurora: { id: "emails-aurora", rotulo: "E-mails da Aurora: o que faltou dizer" },
 };
 
 interface Falha {
@@ -81,12 +81,12 @@ export function EditorEmail() {
     setFalha({ texto: erro.erro, detalhe: erro.detalhe, repetir, rotulo });
   };
 
-  const guardarRevisao = (enviado: string, resultado: typeof REVISAO_GRAVADA, modelo: string, ms: number, gravada: boolean) =>
+  const guardarRevisao = (enviado: string, resultado: typeof REVISAO_GRAVADA, modelo: string, ms: number, gravada: boolean, ajustada = false) =>
     mudar((x) => ({
       ...x,
       rascunho: {
         ...x.rascunho,
-        revisao: { entrada: enviado, resultado, modelo, ms, em: Date.now(), gravada },
+        revisao: { entrada: enviado, resultado, modelo, ms, em: Date.now(), gravada, ajustada },
         // "primeira" guarda só o que o João escreveu por conta própria: a sugestão do agente não conta.
         primeira: x.rascunho.primeira ?? (partiuDaSugestao(enviado) ? null : resultado.original),
         dispensada: false,
@@ -108,11 +108,11 @@ export function EditorEmail() {
     setFalha(null);
     if (inativa) {
       // IA inativa: vale a revisão gravada, e só para o e-mail sugerido. Nenhuma chamada ao modelo é feita.
-      if (valeRevisaoGravada(enviado)) guardarRevisao(enviado, REVISAO_GRAVADA, MODELO_GRAVADO, 0, true);
+      if (valeRevisaoGravada(enviado)) guardarRevisao(enviado, revisaoGravada(), MODELO_GRAVADO, 0, true);
       return;
     }
     if (semRevisoes) {
-      setAviso(`Esta demonstração faz até ${LIMITES.revisoesPorSessao} revisões por sessão. Use Reiniciar demonstração para continuar testando.`);
+      setAviso(`Esta demonstração faz até ${LIMITES.revisoesPorSessao} revisões por sessão. Use Reiniciar para continuar testando.`);
       return;
     }
     setOcupado("revisao");
@@ -122,7 +122,7 @@ export function EditorEmail() {
       return;
     }
     setOcupado(null);
-    guardarRevisao(enviado, resp.dados.revisao, resp.dados.modelo, resp.dados.ms, false);
+    guardarRevisao(enviado, resp.dados.revisao, resp.dados.modelo, resp.dados.ms, false, !!resp.dados.ajustada);
   };
 
   const salvar = () => {
@@ -326,10 +326,15 @@ export function EditorEmail() {
               Simular envio
             </button>
           </div>
-          <p className="nota">Só o envio simulado conta como o que o João comunicou ao Bruno. Salvar ou aceitar uma sugestão não conta.</p>
+          <p className="nota">Só o envio simulado conta como o que o João comunicou ao Bruno.</p>
         </form>
 
         <section className="revisao" aria-live="polite" aria-busy={!!ocupado} aria-label="Revisão do rascunho">
+          <aside className="ligacao-aurora">
+            <h4>O que a Aurora ensina aqui</h4>
+            <p>{auroraParaBossa(fatosAurora(s))}</p>
+            <p className="nota">Texto fixo, escolhido por regra a partir dos registros aceitos da Aurora. O modelo que revisa o e-mail não escreve sobre a Aurora.</p>
+          </aside>
           {ocupado === "revisao" && (
             <p className="pendente" role="status">
               <strong>Lendo o rascunho.</strong> O modelo de IA está comparando o seu texto com o cronograma da Bossa. Costuma levar de 5 a 20 segundos.
@@ -345,8 +350,8 @@ export function EditorEmail() {
             <>
               <h3>O que o agente vai conferir</h3>
               <p>
-                Quando você salvar, o agente lê o texto do e-mail junto com o cronograma da Bossa e com o que aconteceu na Aurora. Ele não reescreve por estilo. Aponta só o
-                que o Bruno precisa saber e não está no texto, ou o que não bate com o cronograma.
+                Quando você salvar, o agente compara o texto com o cronograma da Bossa. Ele não reescreve por estilo: aponta só o que o Bruno precisa saber e não está no texto,
+                ou o que não bate com o cronograma.
               </p>
               {inativa && <p className="nota">Com a IA inativa, a revisão exibida é a gravada para o e-mail sugerido.</p>}
               <p className="nota">Se o e-mail já estiver completo, a resposta é “Pronto para enviar”, sem sugestões.</p>
@@ -356,6 +361,11 @@ export function EditorEmail() {
           {rev && res && !ocupado && (
             <>
               {rev.gravada ? <Gravada oQue="Revisão" entrada="este mesmo e-mail" /> : <Vivo modelo={rev.modelo} ms={rev.ms} oQue="Revisão" />}
+              {rev.ajustada && (
+                <p className="nota">
+                  A validação do protótipo retirou do texto do modelo uma frase sobre a Aurora ou sobre a causa de um atraso. Essas conclusões saem só das regras, no bloco acima.
+                </p>
+              )}
               {mudouDesdeRevisao && (
                 <p className="aviso">O texto no editor mudou depois desta revisão. Ela se refere à versão anterior. Use “Revisar novamente” se quiser uma nova leitura.</p>
               )}

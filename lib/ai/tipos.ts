@@ -76,6 +76,8 @@ export interface RespostaEvidencia {
   divergiu: boolean;
   /** Para anexos de texto: o trecho citado foi encontrado literalmente no arquivo? */
   trechoConfere: boolean | null;
+  /** A validação em código retirou alguma frase do texto livre do modelo. */
+  ajustada?: boolean;
   modelo: string;
   ms: number;
 }
@@ -93,8 +95,7 @@ export type FonteRevisao =
   | "cronograma_planilha"
   | "cronograma_importacao"
   | "cronograma_teste"
-  | "papel_do_bruno"
-  | "aprendizado_aurora";
+  | "papel_do_bruno";
 
 export interface RevisaoEmail {
   pronto_para_enviar: boolean;
@@ -108,6 +109,8 @@ export interface RevisaoEmail {
 
 export interface RespostaRevisao {
   revisao: RevisaoEmail;
+  /** A validação em código retirou alguma frase do texto livre do modelo. */
+  ajustada?: boolean;
   modelo: string;
   ms: number;
 }

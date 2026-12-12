@@ -2,9 +2,12 @@
 
 import type { ReactNode } from "react";
 import { dataComDia, dataCurta, diaLongoMes, diaMes, diaSemanaLongo, hora, pct } from "@/lib/datas";
+import { LIMITE_DA_DELEGACAO, efeitosDaDecisao } from "@/lib/delegacao";
+import { ROTULO_CATEGORIA, equipe, type Categoria } from "@/lib/equipe";
+import { ORIGEM_DO_REGISTRO, auroraEmUmaFrase, auroraParaBossa, fatosAurora, resumoParaMaria } from "@/lib/fatos";
 import { EMAILS_AURORA, HABILITADOS_BOSSA, JANELAS_USO, PLANILHAS, SUGESTAO_BOSSA, TREINAMENTOS } from "@/lib/records";
-import { PASSOS, PASSO_BOSSA_PRAZO, leituraAurora, podeAnexar, podeEscrever, rascunhoInicial, situacaoBossa, type Sessao } from "@/lib/sessao";
-import { QUINZENAS, feedbackAurora, quinzenasDisponiveis, relatorio } from "@/lib/textos";
+import { PASSOS, PASSO_BOSSA, leituraAurora, momento, podeAnexar, podeEscrever, rascunhoInicial, situacaoBossa, type Sessao } from "@/lib/sessao";
+import { feedbackAurora, resumoDaDecisao } from "@/lib/textos";
 import { Fonte, Fontes } from "./base";
 import { useApp } from "./contexto";
 import { EditorEmail } from "./EditorEmail";
@@ -47,8 +50,7 @@ function Dia({ data }: { data: string }) {
 
 function GrupoAurora({ s }: { s: Sessao }) {
   const { abrirFonte } = useApp();
-  const leitura = leituraAurora(s);
-  const fb = feedbackAurora(leitura);
+  const fb = feedbackAurora(leituraAurora(s));
   return (
     <>
       <Dia data="2026-09-03" />
@@ -87,7 +89,7 @@ function GrupoAurora({ s }: { s: Sessao }) {
           Antes de registrar isso, uma pergunta: você explicou ao André o que dependia do prazo antes de quinta ao meio-dia, por outro canal? Eu leio o e-mail, o Slack e o
           cronograma do projeto. Se houve uma mensagem em outro lugar, anexe aqui.
         </p>
-        <p className="nota">Esta conversa é só sua. A Maria recebe o resumo quinzenal, sem os anexos.</p>
+        <p className="nota">Esta conversa é só sua.</p>
       </Mensagem>
 
       {s.evidencias.map((e) => (
@@ -107,7 +109,9 @@ function GrupoAurora({ s }: { s: Sessao }) {
         </div>
       )}
 
-      {s.passo >= 1 && (
+      {s.evidencias.length > 0 && <ParaAMaria s={s} />}
+
+      {momento(s) >= 1 && (
         <>
           <Dia data="2026-09-04" />
           <Mensagem de="agente" quando="17h30">
@@ -116,13 +120,47 @@ function GrupoAurora({ s }: { s: Sessao }) {
               <strong>{fb.titulo}.</strong> {fb.texto}
             </blockquote>
             <p>
-              A Maria recebe o resultado (3 de 4 marcos na data) e o comportamento observado. O mesmo texto está no seu painel.
-              {s.passo === 1 && " Se você anexar outro registro agora, o texto muda antes de ela ler."}
+              A Maria recebe o resultado (3 de 4 marcos na data) e o resumo acima, sem o seu anexo.
+              {momento(s) === 1 && " Se você anexar outro registro agora, o resumo muda antes de ela ler."}
             </p>
           </Mensagem>
         </>
       )}
     </>
+  );
+}
+
+/** O que sai desta conversa privada: o texto exato que a Maria vai ler, e um jeito de discordar. */
+function ParaAMaria({ s }: { s: Sessao }) {
+  const { mudar } = useApp();
+  const f = fatosAurora(s);
+  const editavel = podeAnexar(s);
+  return (
+    <aside className="para-maria" aria-labelledby="para-maria-titulo">
+      <h3 id="para-maria-titulo">O que será registrado no relatório da Maria</h3>
+      <blockquote>{resumoParaMaria(f)}</blockquote>
+      <p className="nota">
+        O arquivo que você anexou e o texto da conversa ficam só com você. A Maria lê este resumo
+        {f.origemDoAviso || f.leitura === "so_prazo" ? ", com a indicação de que é um registro enviado por você, não verificado nos sistemas da empresa." : "."}
+      </p>
+      {s.contestada ? (
+        <p className="para-maria-contestada" role="status">
+          <strong>Você sinalizou que a interpretação está incorreta.</strong> O agente não muda a leitura sozinho: a Maria vê que você discorda e o ponto fica em aberto até vocês
+          conversarem.{" "}
+          {editavel && (
+            <button type="button" className="link" onClick={() => mudar((x) => ({ ...x, contestada: false }))}>
+              Retirar a sinalização
+            </button>
+          )}
+        </p>
+      ) : (
+        editavel && (
+          <button type="button" className="botao botao-quieto" onClick={() => mudar((x) => ({ ...x, contestada: true }))}>
+            A interpretação está incorreta
+          </button>
+        )
+      )}
+    </aside>
   );
 }
 
@@ -136,7 +174,7 @@ function notaDoEnvio(s: Sessao): string {
         ? "Registrei o envio. O e-mail diz o que depende do prazo. Essa explicação entrou depois da revisão, então registro como aplicado com apoio."
         : env.ponto === "sugerido"
           ? "Registrei o envio. O e-mail diz o prazo e o que depende dele. O texto partiu da sugestão que eu preparei, então registro como aplicado com apoio."
-        : "Registrei o envio. O e-mail enviado não explica o que depende do prazo, então o ponto da Aurora continua aberto.";
+        : "Registrei o envio. O e-mail enviado não explica o que depende do prazo. Registro só isso, sem concluir nada sobre o resultado.";
   const prazo =
     env.fatos.prazo === "incorreto"
       ? ` O e-mail cita ${env.fatos.data_citada ? `“${env.fatos.data_citada}”` : "outra data"} como prazo. O cronograma diz ${dataComDia(pB.prazo)}, às ${hora(pB.prazo)}.`
@@ -148,13 +186,7 @@ function notaDoEnvio(s: Sessao): string {
 
 function GrupoBossaPrazo({ s }: { s: Sessao }) {
   const { abrirEditor, abrirFonte, mudar } = useApp();
-  const leitura = leituraAurora(s);
-  const lembrete =
-    leitura === "impacto_a_tempo"
-      ? "Na Aurora, o seu aviso ficou fora do e-mail do projeto. Aqui ele pode ficar registrado no e-mail."
-      : leitura === "inicial"
-        ? "Na Aurora, o André só soube o que dependia do prazo depois dele."
-        : "Na Aurora, ficou em aberto quando o André soube o que dependia do prazo.";
+  const lembrete = auroraParaBossa(fatosAurora(s));
   const env = s.rascunho.enviado;
   const intocado = s.rascunho.salvo === null && s.rascunho.corpo.trim() === SUGESTAO_BOSSA;
   return (
@@ -165,10 +197,8 @@ function GrupoBossaPrazo({ s }: { s: Sessao }) {
           João, na Bossa a planilha de fornecedores do Bruno vence na {dataComDia(pB.prazo)}, às {hora(pB.prazo)}. A Engenharia reservou a{" "}
           {dataComDia(pB.importacaoReservada)} para importar, e o teste está marcado para {dataComDia(pB.testeCombinado)}.
         </p>
-        <p>
-          É a primeira entrega parecida com a da Aurora. {lembrete} Preparei uma sugestão de e-mail ao Bruno, com o prazo e o que depende dele. Você pode enviar como está,
-          ajustar ou apagar e escrever o seu.
-        </p>
+        <p>{lembrete}</p>
+        <p>Preparei uma sugestão de e-mail ao Bruno. Você pode enviar como está, ajustar ou apagar e escrever o seu.</p>
         <blockquote className="sugestao-email">{SUGESTAO_BOSSA}</blockquote>
         <div className="linha-botoes">
           {podeEscrever(s) && (
@@ -194,8 +224,8 @@ function GrupoBossaPrazo({ s }: { s: Sessao }) {
           </Mensagem>
           <Mensagem de="agente" quando="10h21">
             <p>{notaDoEnvio(s)}</p>
-            <p className="nota">A Maria vê o comportamento registrado no relatório da quinzena. O rascunho, a revisão e a observação de tom ficam só com você.</p>
-            {s.passo === PASSO_BOSSA_PRAZO && (
+            <p className="nota">O rascunho, a revisão e a observação de tom ficam só com você.</p>
+            {s.passo === PASSO_BOSSA && (
               <button
                 type="button"
                 className="link"
@@ -215,24 +245,18 @@ function GrupoBossaPrazo({ s }: { s: Sessao }) {
 }
 
 function GrupoBossaTeste({ s }: { s: Sessao }) {
-  const leitura = leituraAurora(s);
   const sit = situacaoBossa(s);
-  const aurora =
-    leitura === "impacto_a_tempo"
-      ? "Na Aurora, o seu aviso ficou fora do e-mail do projeto."
-      : leitura === "inicial"
-        ? "Na Aurora, o André só soube o que dependia do prazo depois dele."
-        : "Na Aurora, ficou em aberto quando o André soube o que dependia do prazo.";
+  const aurora = auroraEmUmaFrase(fatosAurora(s));
   const texto =
     sit === "independente"
-      ? `${aurora} Na Bossa, o seu e-mail de 14/09 já dizia o que dependia do prazo, e você escreveu isso sem sugestão minha. Registrei como aplicado na entrega seguinte.`
+      ? `${aurora} Na Bossa, o seu e-mail de 14/09 já dizia o que dependia do prazo, e você escreveu isso sem sugestão minha. Registrei como aplicado sem apoio.`
       : sit === "com_apoio"
-        ? `${aurora} Na Bossa, o e-mail de 14/09 explicou o que dependia do prazo depois da minha revisão. O seu primeiro rascunho não trazia a explicação. Registrei como aplicado com apoio. Na próxima, tente colocar isso já no primeiro rascunho.`
+        ? `${aurora} Na Bossa, o e-mail de 14/09 explicou o que dependia do prazo depois da minha revisão. O seu primeiro rascunho não trazia a explicação. Registrei como aplicado com apoio.`
         : sit === "sugerido"
-          ? `${aurora} Na Bossa, o e-mail de 14/09 já dizia o prazo e o que dependia dele, e ficou no registro do projeto. O texto partiu da minha sugestão, então registrei como aplicado com apoio. Na próxima entrega parecida, escreva você o primeiro rascunho; eu só reviso.`
-        : sit === "ausente"
-          ? `${aurora} Na Bossa, o e-mail de 14/09 também não dizia o que dependia do prazo. O ponto continua aberto.`
-          : "Não encontrei e-mail seu ao Bruno sobre a planilha na semana do prazo. Não tenho como dizer se o ponto da Aurora foi aplicado. Volto a ele na próxima entrega parecida.";
+          ? `${aurora} Na Bossa, o e-mail de 14/09 dizia o prazo e o que dependia dele, e ficou no registro do projeto. O texto partiu da minha sugestão, então registrei como aplicado com apoio.`
+          : sit === "ausente"
+            ? `${aurora} Na Bossa, o e-mail de 14/09 não dizia o que dependia do prazo. Registrei como não aplicado nesta entrega.`
+            : "Não encontrei e-mail seu ao Bruno sobre a planilha na semana do prazo. Não tenho como dizer se o ponto foi aplicado.";
   return (
     <>
       <Dia data="2026-09-21" />
@@ -243,8 +267,8 @@ function GrupoBossaTeste({ s }: { s: Sessao }) {
         </p>
         <p>{texto}</p>
         <p className="nota">
-          As datas da Bossa são fixas nesta demonstração. Os registros não mostram se o Bruno cumpriu o prazo por causa do e-mail, então o resultado e o comportamento ficam
-          registrados separadamente.
+          Resultado e comunicação ficam registrados separadamente: os registros não mostram se o Bruno cumpriu o prazo por causa do e-mail. A dica para a próxima implantação
+          está no seu painel.
         </p>
         <Fontes ids={sit !== "nao_enviado" ? ["cronograma-bossa", "email-bossa-enviado"] : ["cronograma-bossa"]} />
       </Mensagem>
@@ -279,7 +303,7 @@ function GrupoAdocao1() {
       <Mensagem de="agente" quando="17h05">
         <p>
           A primeira medição fechou: {j.enviaramPedido} das {HABILITADOS_BOSSA} pessoas habilitadas enviaram um pedido de compra ({pct(j.enviaramPedido, HABILITADOS_BOSSA)}).
-          A referência da Bossa é 75%.
+          A meta acordada com a Bossa é 75%.
         </p>
         <p>
           Você já tinha visto o uso baixo na terça, 13/10, e escrito ao Bruno antes de eu avisar. Registrei assim: você investigou por conta própria, descobriu que Operações
@@ -304,6 +328,7 @@ function GrupoAdocao1() {
 function GrupoAdocao2({ s }: { s: Sessao }) {
   const { abrirFonte } = useApp();
   const [a, b] = JANELAS_USO;
+  const efeito = efeitosDaDecisao(s);
   return (
     <>
       <Dia data="2026-10-30" />
@@ -314,7 +339,7 @@ function GrupoAdocao2({ s }: { s: Sessao }) {
         </p>
         <p>
           O aumento veio depois da segunda turma, em que {TREINAMENTOS.segundo.presentes} dos {TREINAMENTOS.segundo.convidados} convidados participaram. Os dados não mostram
-          quanto do aumento se deve ao treinamento. A Maria recebe hoje o relatório da quinzena.
+          quanto do aumento se deve ao treinamento.
         </p>
         <div className="linha-botoes">
           <button type="button" className="botao" onClick={() => abrirFonte("uso-bossa")}>
@@ -323,13 +348,10 @@ function GrupoAdocao2({ s }: { s: Sessao }) {
           <Fonte id="convite-treinamento" />
         </div>
       </Mensagem>
-      {s.decisao?.delegou && (
+      {efeito && (
         <Mensagem de="agente" quando="18h40">
-          <p>
-            A Maria registrou uma decisão: você conduz a reunião inicial com Compras e Financeiro do próximo cliente. Ela revisa com você o plano que sair da reunião: quem
-            fornece os dados, quem aprova os pedidos de compra, que teste cada área faz e as datas que as duas áreas aceitaram.
-          </p>
-          <p className="nota">É uma oportunidade de desenvolvimento. Promoção e remuneração seguem no processo formal.</p>
+          <p>A Maria registrou uma decisão. {efeito.paraJoao}</p>
+          <p className="nota">{LIMITE_DA_DELEGACAO}</p>
         </Mensagem>
       )}
     </>
@@ -338,27 +360,39 @@ function GrupoAdocao2({ s }: { s: Sessao }) {
 
 function ConversaJoao() {
   const { s } = useApp();
+  const m = momento(s);
   const grupos: { desde: number; no: ReactNode; titulo: string }[] = [
     { desde: 0, titulo: "Aurora, semana 4", no: <GrupoAurora s={s} /> },
     { desde: 2, titulo: "Bossa, semana 6", no: <GrupoBossaPrazo s={s} /> },
     { desde: 3, titulo: "Bossa, semana 7", no: <GrupoBossaTeste s={s} /> },
-    { desde: 4, titulo: "Bossa, semana 8", no: <GrupoUso /> },
+    { desde: 5, titulo: "Bossa, semana 8", no: <GrupoUso /> },
     { desde: 5, titulo: "Bossa, semana 10", no: <GrupoAdocao1 /> },
     { desde: 6, titulo: "Bossa, semana 12", no: <GrupoAdocao2 s={s} /> },
-  ].filter((g) => s.passo >= g.desde);
-  const atual = grupos[grupos.length - 1];
-  const antigos = grupos.slice(0, -1);
+  ].filter((g) => m >= g.desde);
+  if (!grupos.length) {
+    return (
+      <p className="nota slack-nota">
+        Nenhuma mensagem do agente até aqui. Ele só escreve ao João quando há algo específico e útil para dizer; em uma semana sem novidade, fica em silêncio.
+      </p>
+    );
+  }
+  // Na Bossa, o pedido de 14/09 e o resultado de 21/09 fazem parte do mesmo evento e ficam à vista juntos.
+  const visiveis = s.passo === PASSO_BOSSA && m === 3 ? 2 : 1;
+  const atuais = grupos.slice(-visiveis);
+  const antigos = grupos.slice(0, -visiveis);
   return (
     <>
       {antigos.length > 0 && (
         <details className="anteriores">
           <summary>Mensagens anteriores ({antigos.map((g) => g.titulo).join("; ")})</summary>
           {antigos.map((g) => (
-            <div key={g.desde}>{g.no}</div>
+            <div key={g.titulo}>{g.no}</div>
           ))}
         </details>
       )}
-      {atual.no}
+      {atuais.map((g) => (
+        <div key={g.titulo}>{g.no}</div>
+      ))}
     </>
   );
 }
@@ -368,63 +402,41 @@ function ConversaJoao() {
 /* ------------------------------------------------------------------ */
 
 function ConversaMaria() {
-  const { s, ir, verQuinzena } = useApp();
-  const disponiveis = quinzenasDisponiveis(s.passo);
-  const abrir = (q: number) => {
-    verQuinzena(q);
-    ir("maria", "painel");
-  };
-  const mensagens = disponiveis.map((q) => {
-    const rel = relatorio(q, s);
-    const per = QUINZENAS[q - 1];
-    const destaque = rel.linhas.flatMap((l) => l.observacoes)[0];
-    return (
-      <div key={q}>
-        <Dia data={per.fim} />
-        <Mensagem de="agente" quando="17h30">
-          <p>
-            Maria, o relatório quinzenal do João ({rel.periodo}) está no seu painel.
-          </p>
-          <ul>
-            {rel.linhas.map((l) => (
-              <li key={l.kpi}>
-                {l.nome}: {l.resultado}
-                {l.percentual ? ` (${l.percentual.replace(/^(\S+) \((.+)\)$/, "$1, $2")})` : ""}
-              </li>
-            ))}
-          </ul>
-          {destaque && <p>{destaque.texto}</p>}
-          {rel.contexto && <p className="nota">Contexto, sem ação pedida a você: {rel.contexto.texto}</p>}
-          {rel.temDecisao && (
-            <p>
-              <strong>Há uma decisão para você:</strong> o que delegar ao João no próximo cliente.
-              {s.decisao ? (s.decisao.delegou ? " Você delegou a reunião inicial." : " Você decidiu não delegar agora.") : ""}
-            </p>
-          )}
-          <div className="linha-botoes">
-            <button type="button" className="botao" onClick={() => abrir(q)}>
-              {rel.temDecisao ? "Abrir relatório e decisão" : "Abrir relatório"}
-            </button>
-          </div>
-        </Mensagem>
-      </div>
-    );
-  });
-  const atual = mensagens[mensagens.length - 1];
-  const antigas = mensagens.slice(0, -1);
+  const { s, ir, verRelatorio } = useApp();
+  const v = equipe(s);
+  const joao = v.membros.find((x) => x.id === "joao")!;
+  const decisao = resumoDaDecisao(s);
+  const partes = (["decisao", "acompanhamento", "sem_intervencao"] as Categoria[]).map((c) => `${v.totais[c]} ${v.totais[c] === 1 ? ROTULO_CATEGORIA[c].um : ROTULO_CATEGORIA[c].varios}`);
+  const usaRegistro = fatosAurora(s).origemDoAviso !== null;
   return (
     <>
-      {antigas.length > 0 && (
-        <details className="anteriores">
-          <summary>Relatórios anteriores ({antigas.length})</summary>
-          {antigas}
-        </details>
-      )}
-      {atual}
-      {s.passo === 0 && (
+      <Dia data={v.ate} />
+      <Mensagem de="agente" quando="17h30">
+        <p>
+          Maria, o resumo da equipe está no seu painel: {partes.join(", ")}.
+        </p>
+        <p>
+          <strong>João:</strong> {joao.situacao}
+          {joao.categoria !== "sem_intervencao" && ` Ação: ${joao.acao.charAt(0).toLowerCase()}${joao.acao.slice(1)}.`}
+        </p>
+        {decisao && <p>{decisao}</p>}
+        {usaRegistro && momento(s) >= 1 && <p className="nota">{ORIGEM_DO_REGISTRO} Você recebe o resumo, não o conteúdo.</p>}
+        <div className="linha-botoes">
+          <button
+            type="button"
+            className="botao"
+            onClick={() => {
+              verRelatorio(null);
+              ir("maria", "painel");
+            }}
+          >
+            Abrir a visão da equipe
+          </button>
+        </div>
+      </Mensagem>
+      {v.quinzenaAberta && (
         <p className="nota slack-nota">
-          A quinzena de {dataCurta(QUINZENAS[1].inicio)} a {dataCurta(QUINZENAS[1].fim)} ainda está aberta. O agente só avisa você quando ela fecha. A conversa dele com o João
-          sobre o teste da Aurora é privada.
+          A quinzena ainda está aberta. O agente só avisa você quando ela fecha. A conversa dele com o João sobre um evento desta semana é privada.
         </p>
       )}
     </>
@@ -452,8 +464,7 @@ export function Slack() {
             People OS <span className="msg-app">APP</span>
           </h2>
           <p>
-            Conversa privada {joao ? "do João" : "da Maria"} com o agente, na semana {PASSOS[s.passo].semana}. As mensagens do roteiro são fixas. O que o modelo de IA gera
-            na hora aparece marcado como gerado agora; com a IA inativa, as respostas gravadas aparecem marcadas como gravadas.
+            Conversa privada {joao ? "do João" : "da Maria"} com o agente · {PASSOS[s.passo].semanas.toLowerCase()}
           </p>
         </header>
         {noEditor ? (

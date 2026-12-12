@@ -34,7 +34,7 @@ export const EsquemaRevisao = z.object({
     z.object({
       o_que: z.string(),
       por_que: z.string(),
-      fonte: z.enum(["cronograma_planilha", "cronograma_importacao", "cronograma_teste", "papel_do_bruno", "aprendizado_aurora"]),
+      fonte: z.enum(["cronograma_planilha", "cronograma_importacao", "cronograma_teste", "papel_do_bruno"]),
     }),
   ),
   tom: z.object({ tem_observacao: z.boolean(), trecho: z.string(), leitura_possivel: z.string(), alternativa: z.string() }),

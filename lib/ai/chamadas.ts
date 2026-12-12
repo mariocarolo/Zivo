@@ -16,6 +16,7 @@ import {
   type RespostaRevisao,
   type RevisaoEmail,
 } from "./tipos";
+import { validarAnalise, validarRevisao } from "./validacao";
 
 /* ------------------------------ Erros ------------------------------ */
 
@@ -134,7 +135,10 @@ export async function lerEvidencia(entrada: EntradaEvidencia, leitura: LeituraAu
   const { conclusao, divergiu } = conciliar(dados);
   const trechoConfere =
     entrada.tipo === "texto" && dados.trecho.trim() ? semEspacos(entrada.texto).includes(semEspacos(dados.trecho)) : null;
-  return { analise: dados, conclusao, divergiu, trechoConfere, modelo, ms };
+  // Validação em código: o texto livre do modelo não diz se a leitura muda nem atribui causa ao atraso.
+  const { analise, ajustada } = validarAnalise(dados);
+  if (ajustada) console.error("[ia] evidencia: frase retirada pela validacao");
+  return { analise, conclusao, divergiu, trechoConfere, ajustada, modelo, ms };
 }
 
 export async function revisarEmail(corpo: string, leitura: LeituraAurora): Promise<RespostaRevisao> {
@@ -144,10 +148,13 @@ export async function revisarEmail(corpo: string, leitura: LeituraAurora): Promi
     EsquemaRevisao,
   );
   // Garantia em código: se está pronto, a proposta é o próprio texto, sem mudanças inventadas.
-  const revisao: RevisaoEmail = dados.pronto_para_enviar
+  const bruta: RevisaoEmail = dados.pronto_para_enviar
     ? { ...dados, email_proposto: corpo, mudancas: [], proposto: dados.original }
     : { ...dados, email_proposto: dados.email_proposto.trim() || corpo };
-  return { revisao, modelo, ms };
+  // Validação em código: nenhuma frase do modelo sobre a Aurora nem sobre a causa do atraso chega ao João.
+  const { revisao, ajustada } = validarRevisao(bruta, corpo);
+  if (ajustada) console.error("[ia] revisao: frase retirada pela validacao");
+  return { revisao, ajustada, modelo, ms };
 }
 
 export async function registrarEnvio(corpo: string): Promise<RespostaRegistro> {

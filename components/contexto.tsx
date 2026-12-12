@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FonteId } from "@/lib/records";
 import type { EstadoIA } from "@/lib/ai/tipos";
-import { CHAVE, PASSOS, ULTIMO_PASSO, sessaoInicial, travaDoPasso, type Aba, type Persona, type Sessao } from "@/lib/sessao";
+import { CHAVE, PASSOS, PASSO_LIDERANCA, ULTIMO_PASSO, hojeDe, sessaoInicial, travaDoPasso, type Aba, type Persona, type Sessao } from "@/lib/sessao";
+import { hojeMaria } from "@/lib/textos";
 
 /** "verificando" dura só o tempo da consulta ao servidor, ao abrir a página. */
 export type ModoIA = "verificando" | "ativa" | "inativa";
@@ -12,7 +13,10 @@ interface App {
   s: Sessao;
   /** Falso até a sessão do visitante ser lida do navegador. */
   pronto: boolean;
+  /** Data de referência de quem está olhando: a Maria só vê o que a quinzena fechada já trouxe. */
   hoje: string;
+  /** Sai da tela de apresentação e abre o primeiro evento. */
+  iniciar: () => void;
   mudar: (fn: (s: Sessao) => Sessao) => void;
   reiniciar: () => void;
   avancar: () => void;
@@ -25,8 +29,9 @@ interface App {
   fonte: FonteId | null;
   abrirFonte: (id: FonteId) => void;
   fecharFonte: () => void;
-  quinzena: number | null;
-  verQuinzena: (q: number | null) => void;
+  /** Relatório do João aberto na tela da Maria. Nulo: vale o padrão do evento. */
+  relatorioAberto: boolean | null;
+  verRelatorio: (aberto: boolean | null) => void;
   editorAberto: boolean;
   abrirEditor: (aberto: boolean) => void;
 }
@@ -38,14 +43,17 @@ const VAZIA: Sessao = { ...sessaoInicialEstavel() };
 /** Sessão de espera, igual no servidor e no navegador, usada só até a leitura do armazenamento local. */
 function sessaoInicialEstavel(): Sessao {
   return {
-    v: 5,
+    v: 6,
     id: "",
+    intro: true,
     passo: 0,
     persona: "joao",
-    aba: "slack",
+    aba: "painel",
     evidencias: [],
+    contestada: false,
     rascunho: { assunto: "", corpo: "", salvo: null, revisao: null, primeira: null, dispensada: false, enviado: null },
     decisao: null,
+    proposta: false,
     uso: { evidencias: 0, revisoes: 0 },
   };
 }
@@ -57,13 +65,16 @@ function ler(): Sessao | null {
     const o = JSON.parse(bruto) as Partial<Sessao>;
     const valida =
       o &&
-      o.v === 5 &&
+      o.v === 6 &&
+      typeof o.intro === "boolean" &&
+      typeof o.contestada === "boolean" &&
+      typeof o.proposta === "boolean" &&
       typeof o.id === "string" &&
       o.id.length >= 8 &&
       Number.isInteger(o.passo) &&
       (o.passo as number) >= 0 &&
       (o.passo as number) <= ULTIMO_PASSO &&
-      (o.persona === "joao" || o.persona === "maria") &&
+      (o.persona === "joao" || o.persona === "maria" || (o.persona === "lideranca" && o.passo === PASSO_LIDERANCA)) &&
       (o.aba === "painel" || o.aba === "slack") &&
       Array.isArray(o.evidencias) &&
       typeof o.rascunho === "object" &&
@@ -80,7 +91,7 @@ export function Provedor({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Sessao>(VAZIA);
   const [pronto, setPronto] = useState(false);
   const [fonte, setFonte] = useState<FonteId | null>(null);
-  const [quinzena, setQuinzena] = useState<number | null>(null);
+  const [relatorioAberto, setRelatorioAberto] = useState<boolean | null>(null);
   const [editorAberto, setEditorAberto] = useState(false);
   const [ia, setIa] = useState<ModoIA>("verificando");
   const gravar = useRef(false);
@@ -124,14 +135,14 @@ export function Provedor({ children }: { children: ReactNode }) {
 
   const reiniciar = useCallback(() => {
     setFonte(null);
-    setQuinzena(null);
+    setRelatorioAberto(null);
     setEditorAberto(false);
     setS(sessaoInicial());
     window.scrollTo({ top: 0 });
   }, []);
 
   const avancar = useCallback(() => {
-    setQuinzena(null);
+    setRelatorioAberto(null);
     setEditorAberto(false);
     setS((atual) => {
       if (atual.passo >= ULTIMO_PASSO || travaDoPasso(atual)) return atual;
@@ -143,7 +154,7 @@ export function Provedor({ children }: { children: ReactNode }) {
 
   /** Volta um evento. Nada do que o visitante fez é apagado; as telas só mostram o que já existia naquela semana. */
   const voltar = useCallback(() => {
-    setQuinzena(null);
+    setRelatorioAberto(null);
     setEditorAberto(false);
     setS((atual) => {
       if (atual.passo <= 0) return atual;
@@ -153,15 +164,25 @@ export function Provedor({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 });
   }, []);
 
+  const iniciar = useCallback(() => {
+    setS((atual) => ({ ...atual, intro: false, passo: 0, ...PASSOS[0].onde }));
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const ir = useCallback((persona: Persona, aba: Aba) => {
-    setS((atual) => ({ ...atual, persona, aba }));
+    // A visão da liderança só existe no último evento e não tem conversa no Slack.
+    setS((atual) => {
+      if (persona === "lideranca" && atual.passo !== PASSO_LIDERANCA) return atual;
+      return { ...atual, persona, aba: persona === "lideranca" ? "painel" : aba };
+    });
   }, []);
 
   const valor = useMemo<App>(
     () => ({
       s,
       pronto,
-      hoje: PASSOS[s.passo].hoje,
+      hoje: s.persona === "joao" ? hojeDe(s) : hojeMaria(s),
+      iniciar,
       mudar,
       reiniciar,
       avancar,
@@ -172,12 +193,12 @@ export function Provedor({ children }: { children: ReactNode }) {
       fonte,
       abrirFonte: setFonte,
       fecharFonte: () => setFonte(null),
-      quinzena,
-      verQuinzena: setQuinzena,
+      relatorioAberto,
+      verRelatorio: setRelatorioAberto,
       editorAberto,
       abrirEditor: setEditorAberto,
     }),
-    [s, pronto, mudar, reiniciar, avancar, voltar, ia, conferirIA, ir, fonte, quinzena, editorAberto],
+    [s, pronto, iniciar, mudar, reiniciar, avancar, voltar, ia, conferirIA, ir, fonte, relatorioAberto, editorAberto],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

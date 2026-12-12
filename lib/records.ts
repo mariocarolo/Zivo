@@ -418,5 +418,5 @@ export const FONTES: Record<FonteId, { sistema: string; titulo: string; ficticia
   },
   "rh-joao": { sistema: "Sistema de RH", titulo: "Cadastro do João" },
   "email-bossa-enviado": { sistema: "Google Workspace · Gmail", titulo: "E-mail enviado ao Bruno (simulado)" },
-  "evidencia-anexada": { sistema: "Anexo do João", titulo: "Registro anexado na conversa" },
+  "evidencia-anexada": { sistema: "Registro enviado pelo colaborador · não verificado nos sistemas da empresa", titulo: "Registro anexado pelo João" },
 };

@@ -1,194 +1,196 @@
 "use client";
 
-import { dataCurta, diasUteisEntre, pct } from "@/lib/datas";
-import { aceite, adocao, prazos } from "@/lib/kpi";
-import { HABILITADOS_BOSSA, KPIS, NIVEL_ROTULO, PESSOAS, type FonteId, type KpiId, type Nivel } from "@/lib/records";
-import { PASSOS, leituraAurora } from "@/lib/sessao";
-import { entradasJoao, feedbackAurora, observacoes, type Observacao } from "@/lib/textos";
-import { Fonte, Fontes, Situacao } from "./base";
+import type { ReactNode } from "react";
+import { dataCurta, dataExtensa, diasUteisEntre, pct } from "@/lib/datas";
+import { dicas, type Dica } from "@/lib/dicas";
+import { aceite, adocao, prazos, type Fracao } from "@/lib/kpi";
+import { HABILITADOS_BOSSA, KPIS, PESSOAS, type Cliente, type FonteId, type KpiId } from "@/lib/records";
+import { leituraAurora, momento } from "@/lib/sessao";
+import { feedbackAurora, focoJoao, observacoes, observamos, projetos, type Observacao } from "@/lib/textos";
+import { Fonte, Fontes } from "./base";
 import { useApp } from "./contexto";
 
-const NIVEIS: Nivel[] = ["junior", "pleno", "senior"];
+/** Meta combinada com o cliente Bossa. É um alvo operacional do projeto, não uma referência por senioridade. */
+const META_BOSSA = KPIS.adocao.metas.pleno;
 
-function Escada({ kpi }: { kpi: KpiId }) {
-  const def = KPIS[kpi];
-  const igual = def.metas.junior === def.metas.pleno && def.metas.pleno === def.metas.senior;
+const NOME: Record<Cliente, string> = { aurora: "Aurora", bossa: "Bossa" };
+
+function PorProjeto({ por, vazio }: { por: Partial<Record<Cliente, Fracao>>; vazio: (c: Cliente) => string | null }) {
   return (
-    <div className="tabela-rolagem">
-      <table className="tabela escada">
-        <caption className="so-leitor">Referência e comportamento esperado por nível em {def.nome}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Nível</th>
-            <th scope="col">Referência</th>
-            <th scope="col">Comportamento esperado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {NIVEIS.map((n) => (
-            <tr key={n} className={n === PESSOAS.joao.nivel ? "escada-atual" : undefined}>
-              <th scope="row">
-                {NIVEL_ROTULO[n]}
-                {n === PESSOAS.joao.nivel && <span className="escada-voce"> (seu nível)</span>}
-              </th>
-              <td data-rotulo="Referência">{def.metas[n]}%</td>
-              <td data-rotulo="Esperado">{def.comportamentos[n]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {igual && <p className="nota">Na Bossa, a referência de adoção é a mesma para todos os níveis. O que muda por nível é o comportamento esperado.</p>}
-    </div>
+    <ul className="por-projeto">
+      {(["aurora", "bossa"] as Cliente[]).map((c) => {
+        const f = por[c];
+        const semDado = f ? null : vazio(c);
+        if (!f && !semDado) return null;
+        return (
+          <li key={c}>
+            <span>{NOME[c]}</span>
+            {f ? (
+              <span>
+                {f.num} de {f.den} · {pct(f.num, f.den)}
+              </span>
+            ) : (
+              <span className="por-projeto-espera">{semDado}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function Observada({ o }: { o: Observacao }) {
+function Historico({ lista }: { lista: Observacao[] }) {
+  if (!lista.length) return <p className="nota">Nenhum registro ainda.</p>;
   return (
-    <li>
-      <p>{o.texto}</p>
-      {o.citacao && (
-        <blockquote>
-          {o.citacao}
-          <footer>Trecho do registro anexado, citado pelo modelo</footer>
-        </blockquote>
+    <ul className="observacoes">
+      {[...lista].reverse().map((o) => (
+        <li key={o.id}>
+          <p>{o.texto}</p>
+          <Fontes ids={o.fontes} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Indicador({
+  kpi,
+  valor,
+  legenda,
+  espera,
+  comparacao,
+  observado,
+  dica,
+  children,
+}: {
+  kpi: KpiId;
+  valor: string | null;
+  legenda: string;
+  espera?: string;
+  comparacao: ReactNode;
+  observado: string | null;
+  dica?: Dica;
+  children: ReactNode;
+}) {
+  const id = `indicador-${kpi}`;
+  return (
+    <article className="indicador" aria-labelledby={id}>
+      <h4 id={id}>{KPIS[kpi].nome}</h4>
+      {valor ? (
+        <p className="indicador-valor">
+          <strong>{valor}</strong>
+          <span>{legenda}</span>
+        </p>
+      ) : (
+        <p className="indicador-valor indicador-espera">
+          <strong>{espera}</strong>
+          <span>{legenda}</span>
+        </p>
       )}
-      <Fontes ids={o.fontes} />
-    </li>
-  );
-}
-
-/** O registro mais recente fica à vista; os anteriores, recolhidos. */
-function Observadas({ lista, vazio }: { lista: Observacao[]; vazio: string }) {
-  if (!lista.length) return <p className="nota">{vazio}</p>;
-  const [recente, ...anteriores] = [...lista].reverse();
-  return (
-    <>
-      <ul className="observacoes">
-        <Observada o={recente} />
-      </ul>
-      {anteriores.length > 0 && (
-        <details className="antes-depois">
-          <summary>Registros anteriores ({anteriores.length})</summary>
-          <ul className="observacoes">
-            {anteriores.map((o) => (
-              <Observada key={o.id} o={o} />
-            ))}
-          </ul>
-        </details>
+      {comparacao}
+      {observado && (
+        <div className="observamos">
+          <h5>O que observamos</h5>
+          <p>{observado}</p>
+        </div>
       )}
-    </>
-  );
-}
-
-function Fracao({ num, den, sufixo }: { num: number; den: number; sufixo: string }) {
-  return (
-    <p className="fracao">
-      <span className="fracao-numero">
-        {num} de {den}
-      </span>
-      <span className="fracao-pct">{pct(num, den)}</span>
-      <span className="fracao-sufixo">{sufixo}</span>
-    </p>
-  );
-}
-
-function Referencia({ valor, meta }: { valor: number; meta: number }) {
-  return valor >= meta ? (
-    <Situacao tipo="ok">Na referência de pleno ({meta}%)</Situacao>
-  ) : (
-    <Situacao tipo="atencao">Abaixo da referência de pleno ({meta}%)</Situacao>
+      {dica && (
+        <div className="dica">
+          <h5>Dica para a próxima implantação</h5>
+          <p>{dica.texto}</p>
+          <p className="nota">{dica.base}</p>
+        </div>
+      )}
+      <details className="indicador-detalhes">
+        <summary>Ver evidências e histórico</summary>
+        <p className="nota">{KPIS[kpi].definicao}</p>
+        {children}
+      </details>
+    </article>
   );
 }
 
 export function PainelJoao() {
   const { s, hoje, ir } = useApp();
-  const passo = PASSOS[s.passo];
-  const entradas = entradasJoao(s);
+  const m = momento(s);
   const obs = observacoes(s, "joao");
+  const curto = observamos(s);
+  const dica = dicas(s);
+  const foco = focoJoao(s);
   const p = prazos(hoje);
   const a = aceite(hoje);
   const u = adocao(hoje);
   const leitura = leituraAurora(s);
-  const atrasados = p.marcos.filter((m) => !m.naData);
+  const atrasados = p.marcos.filter((x) => !x.naData);
   const devolvidas = a.entregas.filter((e) => !e.aceitaNaPrimeira);
-  const clientes = (["aurora", "bossa"] as const).filter((c) => p.porCliente[c]);
-  const fontesPrazos: FonteId[] = clientes.map((c) => (c === "aurora" ? "cronograma-aurora" : "cronograma-bossa"));
+  const bossaComecou = hoje >= "2026-09-08";
+  const fontesPrazos: FonteId[] = (["aurora", "bossa"] as const).filter((c) => p.porCliente[c]).map((c) => (c === "aurora" ? "cronograma-aurora" : "cronograma-bossa"));
   const fontesAceite: FonteId[] = (["aurora", "bossa"] as const).filter((c) => a.porCliente[c]).map((c) => (c === "aurora" ? "entregas-aurora" : "entregas-bossa"));
 
   return (
-    <div className="painel">
-      <header className="painel-topo">
-        <h2>Painel do João</h2>
+    <div className="painel painel-joao">
+      <header className="saudacao">
+        <h2>Bom dia, João.</h2>
         <p>
-          {PESSOAS.joao.cargo} na ABC Software. Situação na semana {passo.semana}, em {dataCurta(hoje)}. Os valores são ilustrativos.{" "}
-          <Fonte id="rh-joao" rotulo="Cadastro no sistema de RH" />
+          {PESSOAS.joao.cargo} · {dataExtensa(hoje)} <Fonte id="rh-joao" rotulo="Cadastro no sistema de RH" />
         </p>
       </header>
 
-      <dl className="entradas">
-        <div>
-          <dt>Sua contribuição</dt>
-          <dd>{entradas.contribuicao}</dd>
-        </div>
-        <div>
-          <dt>Seu foco</dt>
-          <dd>
-            {entradas.foco}
-            {s.passo <= 1 && (
-              <>
-                {" "}
-                <button type="button" className="link" onClick={() => ir("joao", "slack")}>
-                  Ver a conversa com o agente
-                </button>
-              </>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Sua próxima oportunidade</dt>
-          <dd>{entradas.oportunidade}</dd>
-        </div>
-      </dl>
+      <div className="painel-abertura">
+        <section aria-labelledby="projetos-titulo">
+          <h3 id="projetos-titulo">Seus projetos</h3>
+          <ul className="projetos">
+            {projetos(s).map((x) => (
+              <li key={x.cliente}>
+                <p className="projeto-nome">{x.nome}</p>
+                <p>{x.situacao}</p>
+                {x.compromissos.length > 0 && (
+                  <>
+                    <p className="projeto-rotulo">Próximos compromissos</p>
+                    <ul>
+                      {x.compromissos.map((c) => (
+                        <li key={c}>{c}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {(x.cliente === "aurora" || bossaComecou) && <Fontes ids={[x.cliente === "aurora" ? "cronograma-aurora" : "cronograma-bossa"]} rotulo="Cronograma" />}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section className="kpi" aria-labelledby="kpi-prazos">
-        <header className="kpi-topo">
-          <h3 id="kpi-prazos">{KPIS.prazos.nome}</h3>
-          <p>{KPIS.prazos.definicao}</p>
-        </header>
-        <div className="kpi-colunas">
-          <div>
-            <h4>Quantitativo</h4>
-            <Fracao num={p.num} den={p.den} sufixo="marcos na data combinada" />
-            <p>
-              <Referencia valor={p.valor} meta={KPIS.prazos.metas.pleno} />
-            </p>
-            <ul className="por-cliente">
-              {clientes.map((c) => (
-                <li key={c}>
-                  {c === "aurora" ? "Aurora" : "Bossa"}: {p.porCliente[c]!.num} de {p.porCliente[c]!.den}
-                </li>
-              ))}
-            </ul>
-            {atrasados.map((m) => (
-              <p key={m.id} className="destaque-registro">
-                <strong>{m.nome} (Aurora):</strong> combinado para {dataCurta(m.combinado)}, aconteceu em {dataCurta(m.realizado)},{" "}
-                {diasUteisEntre(m.combinado, m.realizado)} dias úteis depois. A remarcação fica registrada com o motivo e não muda a conta.
+        <section className="foco" aria-labelledby="foco-titulo">
+          <h3 id="foco-titulo">Seu próximo foco</h3>
+          <p>{foco.texto}</p>
+          {foco.conversa && (
+            <button type="button" className="botao" onClick={() => ir("joao", "slack")}>
+              {foco.conversa}
+            </button>
+          )}
+        </section>
+      </div>
+
+      <section aria-labelledby="implantacoes-titulo">
+        <h3 id="implantacoes-titulo">Como estão suas implantações</h3>
+        <div className="indicadores">
+          <Indicador
+            kpi="prazos"
+            valor={p.den ? pct(p.num, p.den) : null}
+            legenda={`${p.num} de ${p.den} marcos na data combinada`}
+            comparacao={<PorProjeto por={p.porCliente} vazio={(c) => (c === "bossa" ? (bossaComecou ? "Aguardando primeiro marco." : "Começa em 08/09.") : null)} />}
+            observado={curto.prazos}
+            dica={dica.prazos}
+          >
+            {atrasados.map((x) => (
+              <p key={x.id} className="destaque-registro">
+                <strong>{x.nome} (Aurora):</strong> combinado para {dataCurta(x.combinado)}, aconteceu em {dataCurta(x.realizado)}, {diasUteisEntre(x.combinado, x.realizado)}{" "}
+                dias úteis depois. Vale a data original; a remarcação fica registrada com o motivo.
               </p>
             ))}
-            {p.den < p.minimoParaMeta && p.num < p.den && (
-              <p className="nota">
-                Com {p.den} marcos, um único atraso deixa o resultado em {pct(p.num, p.den)}. A referência de {KPIS.prazos.metas.pleno}% só volta a ser alcançável com{" "}
-                {p.minimoParaMeta} marcos ({p.minimoParaMeta - 1} de {p.minimoParaMeta}). A amostra ainda é pequena para comparar com a referência.
-              </p>
-            )}
-            <Fontes ids={fontesPrazos} rotulo="Evidência" />
-          </div>
-          <div>
-            <h4>Comportamento</h4>
-            <Observadas lista={obs.filter((o) => o.kpi === "prazos")} vazio="Nenhum comportamento registrado ainda." />
-            {leitura !== "inicial" && (
+            {m >= 0 && leitura !== "inicial" && (
               <details className="antes-depois">
-                <summary>O que mudou com o registro anexado</summary>
+                <summary>O que mudou com o registro que você anexou</summary>
                 <p>
                   <strong>Antes:</strong> {feedbackAurora("inicial").texto}
                 </p>
@@ -197,32 +199,18 @@ export function PainelJoao() {
                 </p>
               </details>
             )}
-            <Escada kpi="prazos" />
-          </div>
-        </div>
-      </section>
+            <Historico lista={obs.filter((o) => o.kpi === "prazos")} />
+            <Fontes ids={fontesPrazos} rotulo="Evidência" />
+          </Indicador>
 
-      <section className="kpi" aria-labelledby="kpi-aceite">
-        <header className="kpi-topo">
-          <h3 id="kpi-aceite">{KPIS.aceite.nome}</h3>
-          <p>{KPIS.aceite.definicao}</p>
-        </header>
-        <div className="kpi-colunas">
-          <div>
-            <h4>Quantitativo</h4>
-            <Fracao num={a.num} den={a.den} sufixo="entregas aceitas na primeira revisão" />
-            <p>
-              <Referencia valor={a.valor} meta={KPIS.aceite.metas.pleno} />
-            </p>
-            <ul className="por-cliente">
-              {(["aurora", "bossa"] as const)
-                .filter((c) => a.porCliente[c])
-                .map((c) => (
-                  <li key={c}>
-                    {c === "aurora" ? "Aurora" : "Bossa"}: {a.porCliente[c]!.num} de {a.porCliente[c]!.den}
-                  </li>
-                ))}
-            </ul>
+          <Indicador
+            kpi="aceite"
+            valor={a.den ? pct(a.num, a.den) : null}
+            legenda={`${a.num} de ${a.den} ${a.den === 1 ? "entrega aceita" : "entregas aceitas"} na primeira revisão`}
+            comparacao={<PorProjeto por={a.porCliente} vazio={(c) => (c === "bossa" ? (bossaComecou ? "Aguardando primeira entrega." : "Começa em 08/09.") : null)} />}
+            observado={curto.aceite}
+            dica={dica.aceite}
+          >
             {devolvidas.map((e) => (
               <div key={e.id} className="destaque-registro">
                 <p>
@@ -232,88 +220,56 @@ export function PainelJoao() {
                 <blockquote>{e.devolucao!.requisitoOriginal}</blockquote>
               </div>
             ))}
+            <Historico lista={obs.filter((o) => o.kpi === "aceite")} />
             <Fontes ids={fontesAceite} rotulo="Evidência" />
-          </div>
-          <div>
-            <h4>Comportamento</h4>
-            <Observadas lista={obs.filter((o) => o.kpi === "aceite")} vazio="Nenhum comportamento registrado ainda." />
-            <Escada kpi="aceite" />
-          </div>
-        </div>
-      </section>
+          </Indicador>
 
-      <section className="kpi" aria-labelledby="kpi-adocao">
-        <header className="kpi-topo">
-          <h3 id="kpi-adocao">{KPIS.adocao.nome}</h3>
-          <p>{KPIS.adocao.definicao}</p>
-        </header>
-        <div className="kpi-colunas">
-          <div>
-            <h4>Quantitativo</h4>
-            {u.estado === "aguardando" && (
-              <>
-                <p className="fracao">
-                  <span className="fracao-numero fracao-espera">Aguardando início do uso</span>
-                </p>
-                <p className="nota">
-                  Nenhum cliente do João começou a usar o sistema. Depois do início, o uso é acompanhado por seis meses, em medições de 14 dias. Referência da Bossa: 75% das{" "}
-                  {HABILITADOS_BOSSA} pessoas habilitadas.
-                </p>
-              </>
-            )}
-            {u.estado === "medindo" && (
-              <>
-                <p className="fracao">
-                  <span className="fracao-numero fracao-espera">Medição em andamento</span>
-                </p>
-                <p className="nota">
-                  A Bossa começou a usar em 02/10. A primeira medição de 14 dias fecha em {dataCurta(u.fechaEm)}. O acompanhamento segue por seis meses. Referência da Bossa: 75%
-                  das {HABILITADOS_BOSSA} pessoas habilitadas.
-                </p>
-              </>
-            )}
+          <Indicador
+            kpi="adocao"
+            valor={u.estado === "medido" ? pct(u.atual.num, u.atual.den) : null}
+            espera={u.estado === "aguardando" ? "Aguardando início do uso." : "Ainda sem medição."}
+            legenda={
+              u.estado === "medido"
+                ? `${u.atual.num} de ${u.atual.den} pessoas habilitadas enviaram um pedido de compra real`
+                : u.estado === "medindo"
+                  ? `A primeira medição de 14 dias fecha em ${dataCurta(u.fechaEm)}.`
+                  : "Nenhum cliente seu começou a usar o sistema."
+            }
+            comparacao={
+              u.estado === "medido" ? (
+                <>
+                  <ul className="medicoes" aria-label="Medições de 14 dias na Bossa">
+                    {u.janelas.map((j, i) => (
+                      <li key={j.id}>
+                        <span className="medicao-rotulo">{i + 1}ª medição</span>
+                        <span className="medicao-barra" aria-hidden="true">
+                          <span className="medicao-cheio" style={{ width: `${j.valor}%` }} />
+                          <span className="medicao-meta" style={{ left: `${META_BOSSA}%` }} />
+                        </span>
+                        <span className="medicao-valor">
+                          {j.num} de {j.den} · {pct(j.num, j.den)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="nota">Meta acordada para a Bossa: {META_BOSSA}%. O traço marca a meta.</p>
+                </>
+              ) : (
+                <p className="nota">Conta quem envia pelo menos um pedido de compra real. Login não conta.</p>
+              )
+            }
+            observado={curto.adocao}
+            dica={dica.adocao}
+          >
             {u.estado === "medido" && (
-              <>
-                <Fracao num={u.atual.num} den={u.atual.den} sufixo="pessoas habilitadas enviaram um pedido de compra real" />
-                <p>
-                  <Referencia valor={u.atual.valor} meta={KPIS.adocao.metas.pleno} />
-                  {u.variacaoPontos !== null && (
-                    <span className="variacao">
-                      {" "}
-                      {u.variacaoPontos > 0 ? "+" : ""}
-                      {String(u.variacaoPontos).replace(".", ",")} pontos percentuais sobre a medição anterior
-                    </span>
-                  )}
-                </p>
-                <ul className="medicoes" aria-label="Medições de 14 dias">
-                  {u.janelas.map((j, i) => (
-                    <li key={j.id}>
-                      <span className="medicao-rotulo">
-                        {i + 1}ª medição, {dataCurta(j.inicio)} a {dataCurta(j.fim)}
-                      </span>
-                      <span className="medicao-barra" aria-hidden="true">
-                        <span className="medicao-cheio" style={{ width: `${j.valor}%` }} />
-                        <span className="medicao-meta" style={{ left: `${KPIS.adocao.metas.pleno}%` }} />
-                      </span>
-                      <span className="medicao-valor">
-                        {j.num} de {j.den} ({pct(j.num, j.den)})
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="nota">O traço marca a referência de 75%. O acompanhamento segue por seis meses, em medições de 14 dias. Estas são as primeiras.</p>
-              </>
+              <p className="nota">
+                Base: {HABILITADOS_BOSSA} pessoas habilitadas na Bossa. O acompanhamento segue por seis meses, em medições de 14 dias. A Aurora começa a usar o sistema depois
+                destas 12 semanas.
+              </p>
             )}
-            {u.estado !== "aguardando" && <Fontes ids={s.passo >= 5 ? ["uso-bossa", "emails-bossa-uso", "convite-treinamento"] : ["uso-bossa"]} rotulo="Evidência" />}
-          </div>
-          <div>
-            <h4>Comportamento</h4>
-            <Observadas
-              lista={obs.filter((o) => o.kpi === "adocao")}
-              vazio={u.estado === "aguardando" ? "Sem uso para observar ainda." : "Nenhum comportamento registrado ainda."}
-            />
-            <Escada kpi="adocao" />
-          </div>
+            <Historico lista={obs.filter((o) => o.kpi === "adocao")} />
+            {u.estado === "medido" && <Fontes ids={["uso-bossa", "emails-bossa-uso", "convite-treinamento"]} rotulo="Evidência" />}
+          </Indicador>
         </div>
       </section>
     </div>

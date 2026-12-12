@@ -1,6 +1,7 @@
 import "server-only";
 import { dataComDia, dataHora, hora } from "../datas";
 import { EMAILS_AURORA, FILA_ENGENHARIA, O_QUE_E_TESTAR, PLANILHAS } from "../records";
+import { fatosDaLeitura, fatosParaModelo } from "../fatos";
 import type { LeituraAurora } from "./tipos";
 
 const a = PLANILHAS.aurora;
@@ -12,7 +13,7 @@ const b = PLANILHAS.bossa;
 
 const LEITURA_ATUAL: Record<LeituraAurora, string> = {
   inicial:
-    "O João informou o prazo cedo (segunda) e acompanhou (quarta). Nos registros que o agente tem, a explicação do que dependia do prazo só aparece na quinta às 14h05, depois do meio-dia combinado. Nenhum registro adicional foi aceito até agora.",
+    "O João informou o prazo cedo (segunda) e acompanhou (quarta). Nos registros que o agente tem, a explicação do que dependia do prazo só aparece na quinta às 14h05, depois do meio-dia combinado. Não há registro de aviso anterior, o que não quer dizer que ele não aconteceu. Nenhum registro adicional foi aceito até agora.",
   so_prazo:
     "Um registro anexado antes já confirmou o prazo. Continua sem comprovação o momento em que o João explicou o que dependia do prazo.",
   impacto_sem_data:
@@ -90,30 +91,24 @@ O teste aconteceu em ${dataComDia(a.testeRealizado)}. A Aurora continua com 3 de
 <campos_de_texto>
 - "comprova": o que o registro estabelece, em uma ou duas frases.
 - "nao_comprova": o que ele não estabelece, em uma ou duas frases.
-- "mensagem": a resposta ao João, em até cinco frases curtas, em português do Brasil, no tom de um colega que entende de implantação. Diga o que você leu (cite o trecho entre aspas quando houver), o que isso comprova, o que não comprova e se a sua leitura muda ou fica como estava em <leitura_atual>. Em impacto_a_tempo, reconheça que ele explicou a consequência antes do prazo e diga que o aviso ficou fora do e-mail do projeto, que é o registro que a Aurora e a ABC consultam. Em impacto_sem_data, diga que falta a data e peça a versão do registro em que ela aparece. Trate o João por "você". Sem elogio genérico, sem lista, sem travessão, sem "é importante ressaltar".
-</campos_de_texto>`;
+- "mensagem": a resposta ao João, em até quatro frases curtas, em português do Brasil, no tom de um colega que entende de implantação. Diga o que você leu (cite o trecho entre aspas quando houver), o que isso comprova e o que não comprova. Em impacto_a_tempo, reconheça que ele explicou a consequência antes do prazo e diga que o aviso ficou fora do e-mail do projeto, que é o registro que a Aurora e a ABC consultam. Em impacto_sem_data, diga que falta a data e peça a versão do registro em que ela aparece. Trate o João por "você". Sem elogio genérico, sem lista, sem travessão, sem "é importante ressaltar".
+</campos_de_texto>
+
+<o_que_voce_nao_decide>
+- Não diga se a leitura do caso muda, fica como estava ou é confirmada. Quem decide isso é uma regra do sistema, aplicada aos fatos que você extrair, e o resultado aparece ao João em um bloco separado.
+- Não diga o que causou o atraso do teste, nem que ele foi ou não foi causado por falta de aviso. Os registros mostram a planilha recebida depois do prazo e uma fila de importação na Engenharia; nenhum deles estabelece a causa.
+- Não afirme que a mensagem foi lida, recebida ou entendida pelo André, nem quem é o dono do aparelho. Você leu um registro enviado pelo João; não tem como autenticar remetente, destinatário nem entrega.
+</o_que_voce_nao_decide>`;
 }
 
 /* ------------------------------------------------------------------ */
 /* Revisão do e-mail (Bossa)                                           */
 /* ------------------------------------------------------------------ */
 
-const APRENDIZADO: Record<LeituraAurora, string> = {
-  inicial:
-    "Na Aurora, o João informou o prazo da planilha cedo, mas os registros só mostram a explicação do que dependia do prazo depois que ele venceu. O teste atrasou dois dias úteis.",
-  so_prazo:
-    "Na Aurora, o João informou o prazo da planilha cedo, mas os registros só mostram a explicação do que dependia do prazo depois que ele venceu. O teste atrasou dois dias úteis.",
-  impacto_sem_data:
-    "Na Aurora, o João explicou ao André o que dependia do prazo em uma mensagem sem data comprovada; no e-mail do projeto, a explicação só aparece depois do prazo. O teste atrasou dois dias úteis.",
-  impacto_a_tempo:
-    "Na Aurora, o João explicou ao André por WhatsApp, antes do prazo, o que dependia da planilha. No e-mail do projeto, essa explicação só aparece depois do prazo. O teste atrasou dois dias úteis.",
-};
-
-const FATOS_BOSSA = (leitura: LeituraAurora) => `- cronograma_planilha: O Bruno, de Compras da Bossa, precisa enviar a planilha de fornecedores autorizados da Bossa (${b.campos}) até ${dataHora(b.prazo)} (quinta ao meio-dia).
+const FATOS_BOSSA = `- cronograma_planilha: O Bruno, de Compras da Bossa, precisa enviar a planilha de fornecedores autorizados da Bossa (${b.campos}) até ${dataHora(b.prazo)} (quinta ao meio-dia).
 - cronograma_importacao: A Engenharia da ABC reservou ${dataComDia(b.importacaoReservada)} para conferir o formato do arquivo, importar os fornecedores e verificar que eles aparecem na tela de pedido de compra.
 - cronograma_teste: Em ${dataComDia(b.testeCombinado)}, o Bruno e o João testam se um pedido de compra chega ao aprovador certo. ${O_QUE_E_TESTAR}
-- papel_do_bruno: Só a Bossa pode confirmar quais fornecedores autoriza. Por isso a planilha depende do Bruno.
-- aprendizado_aurora: ${APRENDIZADO[leitura]}`;
+- papel_do_bruno: Só a Bossa pode confirmar quais fornecedores autoriza. Por isso a planilha depende do Bruno.`;
 
 const CLASSIFICACAO = `Classificação dos fatos de um texto de e-mail:
 - prazo: "correto" se cita quinta (ou 17/09) como prazo e não traz hora diferente de 12h/meio-dia; "incorreto" se cita outro dia ou outra hora como prazo; "ausente" se não diz até quando.
@@ -125,9 +120,15 @@ export function sistemaRevisao(leitura: LeituraAurora): string {
   return `Você revisa, a pedido do João, o rascunho de um e-mail para o Bruno, de Compras da Bossa, antes do envio. O João é Analista Pleno de Implantação da ABC Software e conduz a implantação do sistema de gestão de compras na Bossa. Hoje é segunda, 14/09/2026.
 
 <fatos>
-${FATOS_BOSSA(leitura)}
+${FATOS_BOSSA}
 Situação hoje: o prazo da planilha ainda não venceu e nada está atrasado. A Bossa aceitou o cronograma em 10/09. O João ainda não escreveu ao Bruno sobre a planilha nesta semana.
 </fatos>
+
+<projeto_anterior>
+O João conduziu antes a implantação em outro cliente, a Aurora. Estes são os fatos aceitos pelo sistema sobre aquele projeto. Eles estão aqui só para você não os contradizer:
+${fatosParaModelo(fatosDaLeitura(leitura))}
+Você não escreve sobre a Aurora. Não cite a Aurora, o contato da Aurora nem o que aconteceu lá em nenhum campo da resposta: nem no resumo, nem nas mudanças, nem no tom, nem no e-mail proposto. O sistema mostra ao João, em um bloco à parte e com texto fixo, a ligação entre os dois projetos. Justifique cada mudança apenas com o cronograma da Bossa.
+</projeto_anterior>
 
 <o_que_o_bruno_precisa_saber>
 1. O que enviar: a planilha dos fornecedores autorizados.
@@ -155,7 +156,7 @@ export function sistemaRegistro(): string {
   return `Você registra o que um e-mail enviado comunicou. O e-mail é do João, da ABC Software, para o Bruno, de Compras da Bossa, enviado na segunda, 14/09/2026.
 
 <fatos>
-${FATOS_BOSSA("inicial").split("\n").slice(0, 3).join("\n")}
+${FATOS_BOSSA.split("\n").slice(0, 3).join("\n")}
 </fatos>
 
 ${CLASSIFICACAO}
