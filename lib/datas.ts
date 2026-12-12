@@ -31,6 +31,24 @@ export function dataComDia(iso: string): string {
   return `${diaSemana(iso)}, ${dataCurta(iso)}`;
 }
 
+const MESES_ABREV = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+/** "02/Set" */
+export function diaMes(iso: string): string {
+  const d = paraData(iso);
+  return `${dois(d.getUTCDate())}/${MESES_ABREV[d.getUTCMonth()]}`;
+}
+
+/** "quarta-feira" */
+export function diaSemanaLongo(iso: string): string {
+  return DIAS_LONGOS[paraData(iso).getUTCDay()];
+}
+
+/** "quarta-feira, 02/Set" */
+export function diaLongoMes(iso: string): string {
+  return `${DIAS_LONGOS[paraData(iso).getUTCDay()]}, ${diaMes(iso)}`;
+}
+
 /** "12h", "09h10" ou "14h05" */
 export function hora(iso: string): string {
   const d = paraData(iso);

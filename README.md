@@ -12,25 +12,29 @@ A história abre com a pergunta: **“O teste da Aurora atrasou dois dias. Que f
 
 ## Como testar em cinco minutos
 
+O selo no topo diz o modo da demonstração: **IA Ativa** (verde) ou **IA Inativa** (vermelho).
+
 1. A página abre no Slack do João, na semana 4. Abra **Ver os 3 e-mails**.
-2. Clique em **Usar exemplo** (uma captura fictícia de WhatsApp) ou em **Anexar evidência** e envie um arquivo seu. Em **Testar outros casos** há arquivos para os ramos em que a leitura muda em parte ou não muda.
-3. **Próximo evento** fecha a quinzena. Troque para a Maria e veja o relatório mudar conforme o que foi anexado.
-4. No evento seguinte, clique em **Escrever e-mail**, escreva ao Bruno com as suas palavras e clique em **Salvar rascunho**. A revisão acontece nesse primeiro salvamento. Depois use **Aplicar sugestão**, **Editar** ou **Manter original**, e **Simular envio**.
+2. Clique em **Usar exemplo** (uma captura fictícia de WhatsApp de terça-feira, 25/08). Com a IA ativa, você também pode usar **Anexar evidência própria** ou os arquivos de **Testar outros casos**, para os ramos em que a leitura muda em parte ou não muda. A demonstração só avança depois que um registro for anexado.
+3. **Próximo evento** fecha a quinzena. Troque para a Maria e veja o relatório mudar conforme o que foi anexado. **Evento anterior** volta no roteiro sem apagar o que você fez.
+4. No evento seguinte, o agente já deixa uma sugestão de e-mail ao Bruno. Abra o e-mail e clique em **Salvar rascunho**: a revisão acontece nesse primeiro salvamento. Com a IA ativa, você pode ajustar o texto ou apagar e escrever o seu; depois use **Aplicar sugestão**, **Editar** ou **Manter original**. **Simular envio** é o que conta, e a demonstração só avança depois dele.
 5. Avance até a semana 12 e tome a decisão como Maria.
 
 **Reiniciar demonstração** apaga a sessão deste navegador e volta ao início.
 
-## O que é IA ao vivo e o que é roteiro
+## IA Ativa, IA Inativa e roteiro
 
-| Parte | Como funciona |
-| --- | --- |
-| Leitura do registro anexado | Chamada real a um modelo de IA no servidor, com o conteúdo do arquivo (imagem ou texto). O arquivo de exemplo passa pelo mesmo caminho de um arquivo enviado pelo visitante. O código não olha o nome do arquivo. |
-| Revisão do e-mail ao Bruno | Chamada real, com o texto digitado, o cronograma da Bossa e a leitura atual do caso Aurora. Uma chamada no primeiro **Salvar rascunho**; depois, só em **Revisar novamente**. |
-| Registro do envio | Se o texto enviado é o original ou a sugestão, usa os fatos que a revisão já extraiu. Se foi editado, faz uma chamada curta para registrar o que o texto diz. |
-| Mensagens do agente, datas, números | Roteiro fixo, derivado de `lib/records.ts`. |
-| Conclusões | Regras em código. O modelo extrai fatos e escreve a explicação; `lib/ai/tipos.ts` (`derivarConclusao`, `conciliar`) decide se a leitura muda. Se o modelo e a regra divergem, vale a leitura mais conservadora. |
+| Parte | IA Ativa | IA Inativa |
+| --- | --- | --- |
+| Leitura do registro anexado | Chamada real a um modelo de IA no servidor, com o conteúdo do arquivo (imagem ou texto). O arquivo de exemplo passa pelo mesmo caminho de um arquivo enviado pelo visitante. O código não olha o nome do arquivo. | Só o exemplo de terça-feira, com a leitura gravada (`lib/gravadas.ts`). Arquivos próprios e outros casos ficam desativados. |
+| Revisão do e-mail ao Bruno | Chamada real, com o texto do editor, o cronograma da Bossa e a leitura atual do caso Aurora. Uma chamada no primeiro **Salvar rascunho**; depois, só em **Revisar novamente**. | Só o e-mail sugerido pelo agente, com a revisão gravada. O texto fica travado. |
+| Registro do envio | Se o texto enviado é o que foi revisado ou a proposta da revisão, usa os fatos que a revisão já extraiu. Se foi editado, faz uma chamada curta para registrar o que o texto diz. | Usa os fatos da revisão gravada. |
+| Mensagens do agente, datas, números | Roteiro fixo, derivado de `lib/records.ts`. | O mesmo roteiro. |
+| Conclusões | Regras em código. O modelo extrai fatos e escreve a explicação; `lib/ai/tipos.ts` (`derivarConclusao`, `conciliar`) decide se a leitura muda. Se o modelo e a regra divergem, vale a leitura mais conservadora. | As mesmas regras, aplicadas à resposta gravada. |
 
-Se a chamada falha, a tela mostra o erro, preserva o rascunho e oferece nova tentativa. Não existe resposta de reserva apresentada como se fosse do modelo.
+**Como o modo é decidido.** `GET /api/status` faz uma chamada mínima e real ao modelo e guarda o resultado em memória por alguns minutos (`lib/ai/estado.ts`). Sem crédito, sem credencial ou com o serviço fora do ar, a resposta é “inativa”. Se uma chamada falha no meio do uso, a tela mostra o erro, preserva o rascunho, consulta o estado de novo e, se a IA caiu, passa para o modo inativo. Para forçar o modo inativo: variável `IA_MODO=inativa` no servidor (nenhuma chamada ao modelo é feita) ou `?ia=inativa` no endereço (só naquele navegador).
+
+**O que são as respostas gravadas.** Em 12/12/2026, fora do site, um modelo Claude recebeu as mesmas instruções do agente (`lib/ai/prompts.ts`), o mesmo formato de resposta (`lib/ai/esquemas.ts`) e as mesmas entradas que a demonstração envia: a captura `public/exemplos/whatsapp-terca.png` e o e-mail sugerido. As duas respostas estão em `lib/gravadas.ts`, sem edição. A gravação foi feita em uma sessão de agente de programação, e não pela rota do servidor: ela mostra o que um modelo responde a essas entradas, mas não prova que a chamada de produção funciona. Na tela, elas aparecem sempre marcadas como “gravada, não gerada agora”, e o resultado da demonstração inteira é sempre o mesmo: na Aurora, impacto explicado antes do prazo; na Bossa, e-mail enviado a partir da sugestão do agente.
 
 ## Os dois fluxos
 
@@ -45,7 +49,7 @@ Se a chamada falha, a tela mostra o erro, preserva o rascunho e oferece nova ten
 
 Em todos os ramos a Aurora fica com 3 de 4 marcos na data.
 
-**Bossa (semanas 5 a 8).** Mesma dependência, com o Bruno. O João escreve o e-mail; só o envio simulado conta como o que ele comunicou. O registro distingue se a explicação do que depende do prazo apareceu sem apoio, depois da revisão, ou não apareceu. As datas da Bossa são fixas: o e-mail muda o registro do comportamento, não o resultado do projeto.
+**Bossa (semanas 5 a 8).** Mesma dependência, com o Bruno. O agente sugere um e-mail com o prazo e o que depende dele; o João pode enviar como está, ajustar ou escrever o seu. Só o envio simulado conta como o que ele comunicou. O registro distingue quatro casos: a explicação do que depende do prazo apareceu sem apoio, entrou depois da revisão, veio da sugestão do agente (o texto enviado repete oito ou mais palavras seguidas dela) ou não apareceu. As datas da Bossa são fixas: o e-mail muda o registro do comportamento, não o resultado do projeto.
 
 ## Indicadores (valores ilustrativos)
 
@@ -71,6 +75,7 @@ A conta fica em `lib/kpi.ts` e é feita sempre até a data do evento atual, para
 - O uso subiu depois do segundo treinamento. Os dados não provam que foi por causa dele, e a interface diz isso.
 - A adoção mostra só a Bossa; o início de uso da Aurora fica fora das 12 semanas.
 - Uma captura de conversa sem data visível não comprova o dia do envio. O protótipo reconhece o conteúdo e deixa o momento em aberto.
+- As chamadas ao vivo ainda não foram verificadas de ponta a ponta: até aqui o serviço de IA recusou todas por falta de crédito (HTTP 403).
 
 ## Como um piloto mediria
 
@@ -89,7 +94,7 @@ As duas medidas seriam acompanhadas para a equipe inteira e comparadas com o cic
 
 - Next.js (App Router), React e TypeScript, CSS simples.
 - `lib/records.ts`: único conjunto de registros fictícios. `lib/kpi.ts`: indicadores. `lib/textos.ts`: textos que dependem do estado (painel, relatórios, decisão). `lib/sessao.ts`: os sete eventos e o estado da sessão.
-- `app/api/evidencia` e `app/api/revisao`: rotas no servidor que chamam o modelo com saída estruturada (`lib/ai/`).
+- `app/api/evidencia` e `app/api/revisao`: rotas no servidor que chamam o modelo com saída estruturada (`lib/ai/`). `app/api/status`: diz se a IA está respondendo. `lib/gravadas.ts`: as duas respostas gravadas do modo inativo.
 - `components/`: Painel do João, relatório da Maria, simulação do Slack, editor de e-mail e gaveta de fontes.
 
 ## Configuração da IA
@@ -100,7 +105,7 @@ As credenciais ficam só no servidor. O código tenta, nesta ordem:
 2. `AI_GATEWAY_API_KEY`: Vercel AI Gateway com chave.
 3. Sem nenhuma variável, em um deployment na Vercel: Vercel AI Gateway autenticado pelo token OIDC do próprio deployment. Não há segredo guardado no projeto.
 
-No caminho 2 ou 3, o time da Vercel precisa ter crédito no AI Gateway: sem crédito, o Gateway recusa os modelos usados aqui com HTTP 403 e a tela mostra o erro. Variáveis opcionais: `AI_MODEL`, `AI_MODEL_ANTHROPIC`, `AI_EFFORT` (ver `.env.example`).
+No caminho 2 ou 3, o time da Vercel precisa ter crédito no AI Gateway: sem crédito, o Gateway recusa os modelos usados aqui com HTTP 403 e a demonstração fica em **IA Inativa**. Variáveis opcionais: `AI_MODEL`, `AI_MODEL_ANTHROPIC`, `AI_EFFORT`, `IA_MODO` (ver `.env.example`).
 
 ## Rodar e testar
 
@@ -120,4 +125,10 @@ npm test
 npm run typecheck
 ```
 
-`npm test` cobre a aritmética das semanas 4 e 12, as regras de leitura da evidência, a classificação do envio, os ramos do relatório da Maria e as diferenças do e-mail.
+`npm test` cobre a aritmética das semanas 4 e 12, as regras de leitura da evidência, a classificação do envio, os ramos do relatório da Maria, as diferenças do e-mail, o formato das respostas gravadas e o resultado fixo do modo IA Inativa.
+
+## Decisões do autor que mudaram o enunciado original
+
+- O editor de e-mail abria vazio. Agora o agente já oferece uma sugestão de e-mail, e quem testa pode escrever outro texto quando a IA está ativa.
+- O enunciado pedia que o exemplo nunca tivesse resposta pronta. Isso continua valendo com a IA ativa. Com a IA inativa, a demonstração usa as duas respostas gravadas descritas acima, sempre identificadas como gravadas, para que a história possa ser revisada sem depender do serviço de IA.
+- Para fins de demonstração, não é possível avançar sem anexar um registro na Aurora e sem simular o envio na Bossa.

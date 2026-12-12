@@ -467,6 +467,81 @@ textarea {
 }
 
 /* ---------------------------------------------------------------- */
+/* Selo "IA Ativa" / "IA Inativa"                                    */
+/* ---------------------------------------------------------------- */
+
+.topo-acoes {
+  align-items: center;
+}
+
+.selo-ia-grupo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.selo-ia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--linha-forte);
+  background: var(--papel);
+  color: var(--tinta-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.selo-ia-marca {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--linha-forte);
+}
+
+.selo-ia-ativa {
+  border-color: #7cc79c;
+  background: var(--verde-fundo);
+  color: #07522d;
+}
+
+.selo-ia-ativa .selo-ia-marca {
+  background: var(--verde);
+}
+
+.selo-ia-inativa {
+  border-color: #f0a3ad;
+  background: var(--erro-fundo);
+  color: #8a1222;
+}
+
+.selo-ia-inativa .selo-ia-marca {
+  background: var(--vermelho);
+}
+
+.selo-ia-texto {
+  font-size: 0.8125rem;
+  color: var(--tinta-2);
+}
+
+.topo-acoes .selo-ia-grupo {
+  margin-right: 8px;
+}
+
+.anexar-modo,
+.editor-modo {
+  margin: 0 0 12px;
+}
+
+.editor-modo {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--linha);
+}
+
+/* ---------------------------------------------------------------- */
 /* Roteiro: os sete eventos                                          */
 /* ---------------------------------------------------------------- */
 
@@ -582,6 +657,21 @@ textarea {
   justify-content: flex-end;
   gap: 10px;
   max-width: 360px;
+}
+
+.roteiro-navegacao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.roteiro-trava {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ambar);
+  text-align: right;
 }
 
 .roteiro-fim {
@@ -1366,6 +1456,33 @@ p.pendente {
   background: var(--azul);
 }
 
+.gravada {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border: 1px dashed var(--ambar);
+  background: var(--ambar-fundo);
+  font-size: 0.8125rem;
+  color: #5e3603;
+}
+
+.gravada-marca {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ambar);
+}
+
+.sugestao-email {
+  margin: 10px 0 12px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--tinta);
+  background: var(--branco);
+  font-size: 0.9375rem;
+}
+
 .tres-partes {
   margin: 14px 0 10px;
   border: 1px solid var(--tinta);
@@ -1517,6 +1634,33 @@ p.pendente {
   margin: 12px 0 6px;
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.rotulo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 12px 0 6px;
+}
+
+.rotulo-linha .rotulo {
+  margin: 0;
+}
+
+.etiqueta {
+  padding: 1px 7px;
+  border: 1px solid var(--tinta);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.editor textarea[readonly],
+.editor input[readonly] {
+  background: var(--papel);
+  color: var(--tinta-2);
 }
 
 .editor textarea {
@@ -1802,8 +1946,13 @@ p.email-corpo {
     max-width: none;
   }
 
-  .roteiro-fim {
+  .roteiro-fim,
+  .roteiro-trava {
     text-align: left;
+  }
+
+  .roteiro-navegacao {
+    justify-content: flex-start;
   }
 
   .entradas > div,
@@ -1867,6 +2016,10 @@ p.email-corpo {
   .topo-acoes {
     justify-content: flex-start;
     margin-left: -10px;
+  }
+
+  .topo-acoes .selo-ia-grupo {
+    margin-left: 10px;
   }
 
   .perspectiva {

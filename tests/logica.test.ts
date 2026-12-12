@@ -4,8 +4,21 @@ import { conciliar, derivarConclusao, type AnaliseEvidencia, type Conclusao, typ
 import { diasUteisEntre, hora, pct } from "../lib/datas";
 import { diferencas } from "../lib/diferencas";
 import { aceite, adocao, prazos } from "../lib/kpi";
-import { EMAILS_AURORA, PLANILHAS } from "../lib/records";
-import { PASSOS, classificarPonto, leituraAurora, leituraDepois, sessaoInicial, situacaoBossa, type Envio, type Sessao } from "../lib/sessao";
+import { EsquemaEvidencia, EsquemaRevisao } from "../lib/ai/esquemas";
+import { ANALISE_GRAVADA, REVISAO_GRAVADA, evidenciaGravada, valeRevisaoGravada } from "../lib/gravadas";
+import { EMAILS_AURORA, PLANILHAS, SUGESTAO_BOSSA, WHATSAPP_EXEMPLO } from "../lib/records";
+import {
+  PASSOS,
+  classificarPonto,
+  leituraAurora,
+  leituraDepois,
+  partiuDaSugestao,
+  sessaoInicial,
+  situacaoBossa,
+  travaDoPasso,
+  type Envio,
+  type Sessao,
+} from "../lib/sessao";
 import { decisao, entradasJoao, medidasPiloto, observacoes, quinzenasDisponiveis, relatorio } from "../lib/textos";
 
 const SEMANA_4 = PASSOS[0].hoje;
@@ -32,7 +45,7 @@ const analise = (parcial: Partial<AnaliseEvidencia>): AnaliseEvidencia => ({
 const comEvidencia = (s: Sessao, c: Conclusao): Sessao => {
   const a = analise({ conclusao: c });
   const resposta: RespostaEvidencia = { analise: a, conclusao: c, divergiu: false, trechoConfere: null, modelo: "teste", ms: 1 };
-  return { ...s, evidencias: [...s.evidencias, { id: `e${s.evidencias.length}`, nome: "x.png", tipo: "imagem", origem: "upload", em: 0, antes: leituraAurora(s), resposta }] };
+  return { ...s, evidencias: [...s.evidencias, { id: `e${s.evidencias.length}`, nome: "x.png", tipo: "imagem", origem: "upload", em: 0, gravada: false, antes: leituraAurora(s), resposta }] };
 };
 
 const fatos = (f: Partial<FatosEmail> = {}): FatosEmail => ({ prazo: "correto", data_citada: "", impacto: "presente", pedido: "claro", ...f });
@@ -144,6 +157,7 @@ test("rascunho salvo ou sugestão aceita sem envio não vira comportamento", () 
   const s = sessaoInicial();
   const comRascunho: Sessao = { ...s, passo: 2, rascunho: { ...s.rascunho, corpo: "Bruno, me manda a planilha.", salvo: "Bruno, me manda a planilha." } };
   assert.equal(situacaoBossa(comRascunho), "pendente");
+  assert.ok(travaDoPasso(comRascunho), "sem envio simulado, a demonstração não avança");
   assert.equal(observacoes(comRascunho, "maria").some((o) => o.id === "q3-prazos"), false);
   const avancou = noPasso(comRascunho, 3);
   assert.equal(situacaoBossa(avancou), "nao_enviado");
@@ -213,4 +227,80 @@ test("diferenças do e-mail: frase trocada sai inteira, frase ajustada mostra s�
     { tipo: "sai", texto: "sexta" },
     { tipo: "entra", texto: "quinta" },
   ]);
+});
+
+/* ------------------------------------------------------------------ */
+/* IA inativa: respostas gravadas e resultado fixo                      */
+/* ------------------------------------------------------------------ */
+
+test("respostas gravadas seguem o formato pedido ao modelo e passam pela mesma regra", () => {
+  assert.ok(EsquemaEvidencia.safeParse(ANALISE_GRAVADA).success);
+  assert.ok(EsquemaRevisao.safeParse(REVISAO_GRAVADA).success);
+  // A leitura gravada do exemplo de terça-feira conclui que o João avisou a tempo, e a regra em código concorda.
+  const r = evidenciaGravada();
+  assert.deepEqual([r.conclusao, r.divergiu], ["impacto_a_tempo", false]);
+  assert.ok(ANALISE_GRAVADA.trecho.includes(WHATSAPP_EXEMPLO.texto));
+  assert.ok(ANALISE_GRAVADA.transcricao.includes(WHATSAPP_EXEMPLO.texto));
+  // A revisão gravada vale só para o e-mail sugerido, palavra por palavra.
+  assert.equal(REVISAO_GRAVADA.pronto_para_enviar, true);
+  assert.equal(REVISAO_GRAVADA.email_proposto, SUGESTAO_BOSSA);
+  assert.deepEqual(REVISAO_GRAVADA.mudancas, []);
+  assert.ok(valeRevisaoGravada(`  ${SUGESTAO_BOSSA}\n`));
+  assert.equal(valeRevisaoGravada(SUGESTAO_BOSSA.replace("17/09", "18/09")), false);
+});
+
+test("o e-mail sugerido cita as datas do cronograma da Bossa", () => {
+  assert.equal(sessaoInicial().rascunho.corpo, SUGESTAO_BOSSA);
+  const p = PLANILHAS.bossa;
+  assert.equal(p.prazo, "2026-09-17T12:00");
+  for (const trecho of ["quinta, 17/09, às 12h", "sexta, 18/09", "segunda, 21/09"]) assert.ok(SUGESTAO_BOSSA.includes(trecho), trecho);
+  assert.equal(p.importacaoReservada.slice(0, 10), "2026-09-18");
+  assert.equal(p.testeCombinado.slice(0, 10), "2026-09-21");
+});
+
+test("texto que parte da sugestão do agente não conta como escrito sem apoio", () => {
+  assert.equal(partiuDaSugestao(SUGESTAO_BOSSA), true);
+  assert.equal(partiuDaSugestao(`Oi, Bruno, tudo bem? ${SUGESTAO_BOSSA.slice(7)}`), true);
+  assert.equal(partiuDaSugestao("Bruno, preciso da planilha de fornecedores até quinta, 17/09, ao meio-dia. Sem ela a Engenharia não importa na sexta e o teste de segunda atrasa."), false);
+  assert.equal(partiuDaSugestao(""), false);
+  assert.equal(classificarPonto(fatos(), null, true, true), "sugerido");
+  assert.equal(classificarPonto(fatos({ impacto: "ausente" }), null, true, true), "ausente");
+  assert.equal(classificarPonto(fatos(), null, true, false), "independente");
+});
+
+test("IA inativa: o exemplo gravado e o e-mail sugerido levam sempre ao mesmo resultado", () => {
+  const roteiro = (): Sessao => {
+    let s = sessaoInicial();
+    assert.ok(travaDoPasso(s), "sem registro anexado, a demonstração não avança");
+    s = { ...s, evidencias: [{ id: "g", nome: "whatsapp-terca.png", tipo: "imagem", origem: "exemplo", em: 0, gravada: true, antes: leituraAurora(s), resposta: evidenciaGravada() }] };
+    assert.equal(travaDoPasso(s), null);
+    s = noPasso(s, 2);
+    assert.ok(travaDoPasso(s));
+    const f = REVISAO_GRAVADA.original;
+    s = comEnvio(s, { corpo: SUGESTAO_BOSSA, caminho: "original", fatos: f, ponto: classificarPonto(f, null, true, partiuDaSugestao(SUGESTAO_BOSSA)) });
+    assert.equal(travaDoPasso(s), null);
+    return noPasso({ ...s, decisao: { delegou: true, em: 0 } }, 6);
+  };
+  const a = roteiro();
+  const b = roteiro();
+  assert.equal(leituraAurora(a), "impacto_a_tempo");
+  assert.equal(situacaoBossa(a), "sugerido");
+  const tudo = (s: Sessao) =>
+    JSON.stringify([observacoes(s, "maria"), observacoes(s, "joao"), entradasJoao(s), quinzenasDisponiveis(6).map((q) => relatorio(q, s)), decisao(s), medidasPiloto(s)]);
+  assert.equal(tudo(a), tudo(b));
+  assert.match(relatorio(2, a).linhas[0].observacoes[0].texto, /antes do prazo, João explicou ao André/);
+  assert.match(relatorio(3, a).linhas[0].observacoes[0].texto, /partiu de uma sugestão do agente/);
+  assert.match(medidasPiloto(a).aplicou, /^Sim, com apoio/);
+  assert.ok(decisao(a).atencao);
+  // Os números não mudam com o modo da IA.
+  assert.equal(relatorio(6, a).linhas[0].resultado, "7 de 8");
+  assert.equal(relatorio(6, a).linhas[2].percentual, "82% (+44 p.p.)");
+});
+
+test("voltar no roteiro não mostra na Aurora o que só aconteceu na Bossa", () => {
+  const enviado = comEnvio(noPasso(sessaoInicial(), 3), { ponto: "sugerido" });
+  assert.equal(situacaoBossa(enviado), "sugerido");
+  const voltou = noPasso(enviado, 1);
+  assert.equal(situacaoBossa(voltou), "pendente");
+  assert.equal(observacoes(voltou, "maria").some((o) => o.id === "q3-prazos"), false);
 });

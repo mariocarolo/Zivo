@@ -5,6 +5,7 @@ import { LIMITES } from "@/lib/ai/tipos";
 import type { Aba, Persona } from "@/lib/sessao";
 import { Gaveta } from "./base";
 import { Provedor, useApp } from "./contexto";
+import { SeloIA } from "./Evidencia";
 import { GavetaFontes } from "./GavetaFontes";
 import { PainelJoao } from "./PainelJoao";
 import { PainelMaria } from "./PainelMaria";
@@ -39,9 +40,15 @@ function Sobre({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) 
       <h3>O que é IA ao vivo e o que é roteiro</h3>
       <ul>
         <li>
-          <strong>Ao vivo:</strong> a leitura do registro que você anexa e a revisão do e-mail que você escreve. As duas chamam um modelo de IA no servidor com o conteúdo
-          real que você enviou. Não há resposta pronta para o arquivo de exemplo.
+          <strong>IA Ativa (ao vivo):</strong> a leitura do registro que você anexa e a revisão do e-mail ao Bruno chamam um modelo de IA no servidor com o conteúdo real
+          que você enviou. O arquivo de exemplo passa pelo mesmo caminho de um arquivo seu, e o que o modelo entende muda o resto da demonstração.
         </li>
+        <li>
+          <strong>IA Inativa (gravado):</strong> quando o modelo não responde (sem crédito, sem credencial ou serviço fora do ar), a demonstração usa só o exemplo de
+          terça-feira, 25/08, e o e-mail sugerido pelo agente, com duas respostas gravadas. Elas foram geradas em 12/12/2026, fora deste site, por um modelo de IA que
+          recebeu as mesmas instruções e as mesmas entradas. Aparecem sempre marcadas como gravadas e levam sempre ao mesmo resultado.
+        </li>
+        <li>O selo no topo da página diz em qual dos dois modos você está.</li>
         <li>
           <strong>Roteiro:</strong> as mensagens fixas do agente, as datas dos projetos e os números. Elas vêm de um único conjunto de registros fictícios.
         </li>
@@ -71,6 +78,10 @@ function Sobre({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) 
       <h3>Limites do protótipo</h3>
       <ul>
         <li>As datas da Bossa são fixas. O e-mail que você escreve muda o registro do comportamento, não o resultado do projeto.</li>
+        <li>
+          Para fins de demonstração, dois eventos só avançam depois de uma ação: anexar um registro na Aurora e simular o envio do e-mail na Bossa. “Evento anterior” volta
+          no roteiro sem apagar o que você fez.
+        </li>
         <li>Com 8 marcos, um atraso já deixa a gestão de prazos em 87,5%, abaixo da referência de 90%. A amostra é pequena e a tela diz isso.</li>
         <li>O aumento de uso veio depois do segundo treinamento. Os dados não provam que foi por causa dele.</li>
         <li>A adoção mostra só a Bossa. O início de uso da Aurora fica fora das 12 semanas.</li>
@@ -116,6 +127,7 @@ function Casca() {
         </div>
 
         <div className="topo-acoes">
+          <SeloIA />
           <button type="button" className="botao botao-quieto" onClick={() => setSobre(true)}>
             Sobre a demonstração
           </button>

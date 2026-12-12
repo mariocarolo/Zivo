@@ -218,6 +218,13 @@ export const WHATSAPP_EXEMPLO = {
 
 export const ASSUNTO_BOSSA = "Planilha de fornecedores para o teste da Bossa";
 
+/**
+ * E-mail que o agente sugere ao João na Bossa. O João pode enviar como está,
+ * ajustar ou apagar e escrever o seu. Com a IA inativa, é o e-mail de exemplo.
+ */
+export const SUGESTAO_BOSSA =
+  "Bruno, poderia por favor nos enviar a planilha de fornecedores até quinta, 17/09, às 12h? O time de Engenharia reservou a sexta, 18/09, para importar, e o teste está marcado para segunda, 21/09. Obrigado. João";
+
 export const EMAILS_BOSSA_RELATORIO: Email[] = [
   {
     id: "bossa-rel-1",

@@ -120,6 +120,12 @@ export interface RespostaRegistro {
 
 export type LeituraAurora = "inicial" | "so_prazo" | "impacto_sem_data" | "impacto_a_tempo";
 
+/** Se a IA da demonstração está respondendo, e por que não, quando não está. */
+export interface EstadoIA {
+  ia: "ativa" | "inativa";
+  motivo?: "forcada" | "configuracao" | "credito_ou_credencial" | "servico";
+}
+
 export interface ErroApi {
   erro: string;
   codigo: "limite" | "entrada" | "configuracao" | "modelo" | "recusa";

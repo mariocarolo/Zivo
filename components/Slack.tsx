@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { dataComDia, dataCurta, hora, pct } from "@/lib/datas";
-import { HABILITADOS_BOSSA, JANELAS_USO, PLANILHAS, TREINAMENTOS } from "@/lib/records";
-import { PASSOS, leituraAurora, podeAnexar, podeEscrever, situacaoBossa, type Sessao } from "@/lib/sessao";
+import { dataComDia, dataCurta, diaLongoMes, diaMes, diaSemanaLongo, hora, pct } from "@/lib/datas";
+import { EMAILS_AURORA, HABILITADOS_BOSSA, JANELAS_USO, PLANILHAS, SUGESTAO_BOSSA, TREINAMENTOS } from "@/lib/records";
+import { PASSOS, PASSO_BOSSA_PRAZO, leituraAurora, podeAnexar, podeEscrever, rascunhoInicial, situacaoBossa, type Sessao } from "@/lib/sessao";
 import { QUINZENAS, feedbackAurora, quinzenasDisponiveis, relatorio } from "@/lib/textos";
 import { Fonte, Fontes } from "./base";
 import { useApp } from "./contexto";
@@ -12,6 +12,7 @@ import { AnexarEvidencia, AnexoDoJoao, RespostaDoAgente } from "./Evidencia";
 
 const pA = PLANILHAS.aurora;
 const pB = PLANILHAS.bossa;
+const [e1, e2, e3] = EMAILS_AURORA;
 
 function Mensagem({ de, quando, children }: { de: "agente" | "joao" | "maria"; quando: string; children: ReactNode }) {
   const nome = de === "agente" ? "People OS" : de === "joao" ? "João" : "Maria";
@@ -53,20 +54,27 @@ function GrupoAurora({ s }: { s: Sessao }) {
       <Dia data="2026-09-03" />
       <Mensagem de="agente" quando="09h02">
         <p>
-          João, o teste da Aurora aconteceu ontem, {dataComDia(pA.testeRealizado)}. O combinado com o André era {dataComDia(pA.testeCombinado)}. Li o cronograma e os três
-          e-mails que você mandou a ele sobre a planilha de fornecedores. O que encontrei:
+          João, o teste de funcionamento do ABC Software em Aurora aconteceu ontem ({diaLongoMes(pA.testeRealizado)}). O combinado com o André (time de compras da Aurora) era{" "}
+          {diaLongoMes(pA.testeCombinado)}. Li o cronograma e os três e-mails que você mandou a ele sobre a planilha de fornecedores, que era essencial para o teste. O que
+          encontrei:
         </p>
         <ul>
-          <li>O prazo estava claro desde o primeiro e-mail, na segunda, 24/08: quinta, 27/08, às 12h.</li>
-          <li>Na quarta você voltou ao assunto e ofereceu ajuda com o formato do arquivo.</li>
           <li>
-            O que dependia do prazo (a Engenharia cadastrar os fornecedores na sexta e o teste na segunda) só aparece no e-mail de quinta, às 14h05, duas horas depois do
-            meio-dia combinado.
+            1º e-mail ({diaLongoMes(e1.quando)}, {hora(e1.quando)}): o prazo para envio dos dados do cliente ({diaMes(pA.prazo)}, às {hora(pA.prazo)}) é mencionado de forma
+            clara.
           </li>
           <li>
-            A planilha chegou na {dataComDia(pA.recebida)}, às {hora(pA.recebida)}. A Engenharia importou na terça e o teste foi na quarta.
+            2º e-mail ({diaLongoMes(e2.quando)}, {hora(e2.quando)}): e-mail de follow-up oferecendo ajuda com formatação.
+          </li>
+          <li>
+            3º e-mail ({diaLongoMes(e3.quando)}, {hora(e3.quando)}): e-mail de follow-up enviado ~2h após o prazo original, com explicação detalhada sobre o impacto no time
+            de Engenharia ao atrasar o envio dos dados.
           </li>
         </ul>
+        <p>
+          A planilha com dados do cliente chegou na {diaLongoMes(pA.recebida)}, às {hora(pA.recebida)}. A Engenharia importou na{" "}
+          {diaSemanaLongo(pA.importacaoFeita)} ({diaMes(pA.importacaoFeita)}) e o teste foi na {diaSemanaLongo(pA.testeRealizado)} ({diaMes(pA.testeRealizado)}).
+        </p>
         <div className="linha-botoes">
           <button type="button" className="botao" onClick={() => abrirFonte("emails-aurora")}>
             Ver os 3 e-mails
@@ -126,6 +134,8 @@ function notaDoEnvio(s: Sessao): string {
       ? "Registrei o envio. O e-mail diz o que depende do prazo, e isso já estava no seu texto antes de qualquer sugestão minha."
       : env.ponto === "com_apoio"
         ? "Registrei o envio. O e-mail diz o que depende do prazo. Essa explicação entrou depois da revisão, então registro como aplicado com apoio."
+        : env.ponto === "sugerido"
+          ? "Registrei o envio. O e-mail diz o prazo e o que depende dele. O texto partiu da sugestão que eu preparei, então registro como aplicado com apoio."
         : "Registrei o envio. O e-mail enviado não explica o que depende do prazo, então o ponto da Aurora continua aberto.";
   const prazo =
     env.fatos.prazo === "incorreto"
@@ -137,7 +147,7 @@ function notaDoEnvio(s: Sessao): string {
 }
 
 function GrupoBossaPrazo({ s }: { s: Sessao }) {
-  const { abrirEditor, abrirFonte } = useApp();
+  const { abrirEditor, abrirFonte, mudar } = useApp();
   const leitura = leituraAurora(s);
   const lembrete =
     leitura === "impacto_a_tempo"
@@ -146,7 +156,7 @@ function GrupoBossaPrazo({ s }: { s: Sessao }) {
         ? "Na Aurora, o André só soube o que dependia do prazo depois dele."
         : "Na Aurora, ficou em aberto quando o André soube o que dependia do prazo.";
   const env = s.rascunho.enviado;
-  const temRascunho = s.rascunho.corpo.trim().length > 0;
+  const intocado = s.rascunho.salvo === null && s.rascunho.corpo.trim() === SUGESTAO_BOSSA;
   return (
     <>
       <Dia data="2026-09-14" />
@@ -155,16 +165,20 @@ function GrupoBossaPrazo({ s }: { s: Sessao }) {
           João, na Bossa a planilha de fornecedores do Bruno vence na {dataComDia(pB.prazo)}, às {hora(pB.prazo)}. A Engenharia reservou a{" "}
           {dataComDia(pB.importacaoReservada)} para importar, e o teste está marcado para {dataComDia(pB.testeCombinado)}.
         </p>
-        <p>É a primeira entrega parecida com a da Aurora. {lembrete} Quer escrever ao Bruno agora?</p>
+        <p>
+          É a primeira entrega parecida com a da Aurora. {lembrete} Preparei uma sugestão de e-mail ao Bruno, com o prazo e o que depende dele. Você pode enviar como está,
+          ajustar ou apagar e escrever o seu.
+        </p>
+        <blockquote className="sugestao-email">{SUGESTAO_BOSSA}</blockquote>
         <div className="linha-botoes">
           {podeEscrever(s) && (
             <button type="button" className="botao botao-principal" onClick={() => abrirEditor(true)}>
-              {temRascunho ? "Continuar o e-mail" : "Escrever e-mail"}
+              {intocado ? "Abrir o e-mail sugerido" : "Continuar o e-mail"}
             </button>
           )}
           <Fonte id="cronograma-bossa" />
         </div>
-        {podeEscrever(s) && temRascunho && <p className="nota">Há um rascunho salvo neste navegador. Ele ainda não foi enviado.</p>}
+        {podeEscrever(s) && !intocado && <p className="nota">Há um rascunho neste navegador. Ele ainda não foi enviado.</p>}
       </Mensagem>
       {env && (
         <>
@@ -181,6 +195,18 @@ function GrupoBossaPrazo({ s }: { s: Sessao }) {
           <Mensagem de="agente" quando="10h21">
             <p>{notaDoEnvio(s)}</p>
             <p className="nota">A Maria vê o comportamento registrado no relatório da quinzena. O rascunho, a revisão e a observação de tom ficam só com você.</p>
+            {s.passo === PASSO_BOSSA_PRAZO && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  mudar((x) => ({ ...x, rascunho: rascunhoInicial() }));
+                  abrirEditor(true);
+                }}
+              >
+                Refazer o e-mail (apaga este envio)
+              </button>
+            )}
           </Mensagem>
         </>
       )}
@@ -202,6 +228,8 @@ function GrupoBossaTeste({ s }: { s: Sessao }) {
       ? `${aurora} Na Bossa, o seu e-mail de 14/09 já dizia o que dependia do prazo, e você escreveu isso sem sugestão minha. Registrei como aplicado na entrega seguinte.`
       : sit === "com_apoio"
         ? `${aurora} Na Bossa, o e-mail de 14/09 explicou o que dependia do prazo depois da minha revisão. O seu primeiro rascunho não trazia a explicação. Registrei como aplicado com apoio. Na próxima, tente colocar isso já no primeiro rascunho.`
+        : sit === "sugerido"
+          ? `${aurora} Na Bossa, o e-mail de 14/09 já dizia o prazo e o que dependia dele, e ficou no registro do projeto. O texto partiu da minha sugestão, então registrei como aplicado com apoio. Na próxima entrega parecida, escreva você o primeiro rascunho; eu só reviso.`
         : sit === "ausente"
           ? `${aurora} Na Bossa, o e-mail de 14/09 também não dizia o que dependia do prazo. O ponto continua aberto.`
           : "Não encontrei e-mail seu ao Bruno sobre a planilha na semana do prazo. Não tenho como dizer se o ponto da Aurora foi aplicado. Volto a ele na próxima entrega parecida.";
@@ -218,7 +246,7 @@ function GrupoBossaTeste({ s }: { s: Sessao }) {
           As datas da Bossa são fixas nesta demonstração. Os registros não mostram se o Bruno cumpriu o prazo por causa do e-mail, então o resultado e o comportamento ficam
           registrados separadamente.
         </p>
-        <Fontes ids={s.rascunho.enviado ? ["cronograma-bossa", "email-bossa-enviado"] : ["cronograma-bossa"]} />
+        <Fontes ids={sit !== "nao_enviado" ? ["cronograma-bossa", "email-bossa-enviado"] : ["cronograma-bossa"]} />
       </Mensagem>
     </>
   );
@@ -425,7 +453,7 @@ export function Slack() {
           </h2>
           <p>
             Conversa privada {joao ? "do João" : "da Maria"} com o agente, na semana {PASSOS[s.passo].semana}. As mensagens do roteiro são fixas. O que o modelo de IA gera
-            na hora aparece marcado como gerado agora.
+            na hora aparece marcado como gerado agora; com a IA inativa, as respostas gravadas aparecem marcadas como gravadas.
           </p>
         </header>
         {noEditor ? (

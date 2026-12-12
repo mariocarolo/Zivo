@@ -125,6 +125,9 @@ function obsBossa(sit: SituacaoBossa, s: Sessao): string | null {
     case "com_apoio":
       texto = `Em 14/09, {s} explicou ao Bruno o que dependia da planilha: a importação na sexta e o teste na segunda. O primeiro rascunho não trazia essa explicação; ela entrou depois da revisão do agente.`;
       break;
+    case "sugerido":
+      texto = `Em 14/09, {s} enviou ao Bruno o e-mail com o prazo e o que dependia da planilha: a importação na sexta e o teste na segunda. O texto partiu de uma sugestão do agente.`;
+      break;
     case "ausente":
       texto = `Em 14/09, {s} escreveu ao Bruno sobre a planilha. O e-mail enviado não explica o que dependia do prazo. É o mesmo ponto da Aurora.`;
       break;
@@ -183,7 +186,7 @@ export function observacoes(s: Sessao, v: Voz): Observacao[] {
       kpi: "prazos",
       quinzena: 3,
       texto: bossa,
-      fontes: s.rascunho.enviado ? ["email-bossa-enviado", "cronograma-bossa"] : ["cronograma-bossa"],
+      fontes: sit !== "nao_enviado" ? ["email-bossa-enviado", "cronograma-bossa"] : ["cronograma-bossa"],
     });
   }
   if (passo >= 3) {
@@ -247,7 +250,7 @@ export function entradasJoao(s: Sessao): Entradas {
   const sit = situacaoBossa(s);
   const focoAurora =
     leitura === "impacto_a_tempo"
-      ? "Registrar no e-mail do projeto o aviso que você já dá por WhatsApp. Na Aurora, ele ficou fora do registro que o cliente e a ABC consultam."
+      ? "Registrar no e-mail do projeto o aviso que você já dá por outros canais. Na Aurora, ele ficou fora do registro que o cliente e a ABC consultam."
       : leitura === "impacto_sem_data"
         ? "Dizer ao cliente o que depende do prazo no e-mail do projeto, onde a data fica registrada."
         : "Dizer ao cliente, já no primeiro pedido, o que depende do prazo.";
@@ -276,7 +279,9 @@ export function entradasJoao(s: Sessao): Entradas {
             ? "Manter no primeiro e-mail o prazo e o que depende dele, como você fez com o Bruno."
             : sit === "com_apoio"
               ? "Explicar o que depende do prazo já no primeiro rascunho, antes da revisão."
-              : focoAurora,
+              : sit === "sugerido"
+                ? "Na próxima entrega parecida, escrever você mesmo o pedido com o prazo e o que depende dele. Na Bossa, o texto partiu da sugestão do agente."
+                : focoAurora,
         oportunidade: "A Bossa começa a usar o sistema em 02/10.",
       };
     case "bossa-uso":
@@ -297,7 +302,9 @@ export function entradasJoao(s: Sessao): Entradas {
         foco:
           sit === "independente"
             ? "Manter no primeiro e-mail o prazo e o que depende dele."
-            : "Explicar ao cliente o que depende do prazo já no primeiro e-mail, sem esperar a revisão.",
+            : sit === "sugerido"
+              ? "Escrever sem a sugestão do agente o pedido com o prazo e o que depende dele."
+              : "Explicar ao cliente o que depende do prazo já no primeiro e-mail, sem esperar a revisão.",
         oportunidade: s.decisao?.delegou
           ? "A Maria delegou a você a reunião inicial com Compras e Financeiro do próximo cliente. Ela revisa com você o plano que sair da reunião."
           : s.decisao
@@ -420,6 +427,7 @@ export function decisao(s: Sessao): Decisao {
   const ponto: Record<Exclude<SituacaoBossa, "pendente">, string> = {
     independente: "Na Bossa, explicou ao Bruno o que dependia do prazo sem apoio do agente. Era o ponto levantado na Aurora.",
     com_apoio: "Na Bossa, o e-mail ao Bruno explicou o que dependia do prazo depois da revisão do agente. O primeiro rascunho não trazia a explicação.",
+    sugerido: "Na Bossa, o e-mail ao Bruno explicou o que dependia do prazo. O texto partiu de uma sugestão do agente.",
     ausente: "Na Bossa, o e-mail ao Bruno ainda não explicava o que dependia do prazo. O ponto da Aurora continua aberto.",
     nao_enviado: "Não há e-mail do João ao Bruno sobre a planilha. O prazo foi cumprido mesmo assim, e o ponto da Aurora não pôde ser observado.",
   };
@@ -456,6 +464,7 @@ export function medidasPiloto(s: Sessao): { tempo: string; aplicou: string } {
     pendente: "Ainda não observado: a próxima entrega comparável é a planilha da Bossa, em 17/09.",
     independente: "Sim, sem apoio. Na Bossa, o e-mail do João já explicava o que dependia do prazo.",
     com_apoio: "Sim, com apoio. Na Bossa, a explicação entrou depois da revisão do agente.",
+    sugerido: "Sim, com apoio. Na Bossa, o e-mail enviado partiu da sugestão do agente.",
     ausente: "Não. Na Bossa, o e-mail enviado não explicava o que dependia do prazo.",
     nao_enviado: "Não observado. Não houve e-mail do João ao Bruno sobre a planilha.",
   };

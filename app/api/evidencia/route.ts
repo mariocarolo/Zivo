@@ -1,6 +1,7 @@
 import * as z from "zod/v4";
 import { lerEvidencia } from "@/lib/ai/chamadas";
-import { erro, ok, responderFalha } from "@/lib/ai/http";
+import { iaForcadaInativa } from "@/lib/ai/estado";
+import { erro, okDaIA, responderFalha } from "@/lib/ai/http";
 import { permitir } from "@/lib/ai/limites";
 import { LIMITES, type EntradaEvidencia } from "@/lib/ai/tipos";
 
@@ -61,11 +62,15 @@ export async function POST(req: Request) {
     entrada = { ...entrada, texto };
   }
 
+  if (iaForcadaInativa()) {
+    return erro(503, { erro: "A IA desta demonstração está inativa.", codigo: "configuracao", detalhe: "O servidor está configurado para usar só as respostas gravadas." });
+  }
+
   const limite = permitir(req, sessao);
   if (!limite.ok) return erro(429, { erro: limite.motivo, codigo: "limite" });
 
   try {
-    return ok(await lerEvidencia(entrada, leitura));
+    return okDaIA(await lerEvidencia(entrada, leitura));
   } catch (e) {
     return responderFalha(e);
   }

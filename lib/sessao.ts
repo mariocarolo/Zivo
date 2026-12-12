@@ -1,5 +1,5 @@
 import { FORCA, type Conclusao, type FatosEmail, type LeituraAurora, type RespostaEvidencia, type RevisaoEmail } from "./ai/tipos";
-import { ASSUNTO_BOSSA } from "./records";
+import { ASSUNTO_BOSSA, SUGESTAO_BOSSA } from "./records";
 
 export type Persona = "joao" | "maria";
 export type Aba = "painel" | "slack";
@@ -25,7 +25,7 @@ export const PASSOS: Passo[] = [
     semana: 4,
     hoje: "2026-09-04",
     titulo: "O teste da Aurora atrasou dois dias. Que feedback o João merece receber?",
-    guia: "O agente leu o cronograma e os três e-mails do João. Antes de concluir, pergunta se ele avisou o André por outro canal. Abra os e-mails. Depois use o exemplo ou anexe um registro seu e veja o que muda.",
+    guia: "O agente leu o cronograma e os três e-mails do João. Antes de concluir, pergunta se ele avisou o André por outro canal. Abra os e-mails. Depois use o exemplo ou anexe um registro seu e veja o que muda. A demonstração só avança depois que um registro for anexado.",
     onde: { persona: "joao", aba: "slack" },
   },
   {
@@ -41,7 +41,7 @@ export const PASSOS: Passo[] = [
     semana: 6,
     hoje: "2026-09-14",
     titulo: "Na Bossa, a planilha do Bruno vence na quinta",
-    guia: "É a primeira entrega parecida com a da Aurora. Escreva o e-mail ao Bruno com as suas palavras. A revisão acontece uma vez, quando você salva o rascunho. Só o envio simulado conta como o que o João comunicou.",
+    guia: "É a primeira entrega parecida com a da Aurora. O agente deixou uma sugestão de e-mail ao Bruno: envie como está, ajuste ou apague e escreva o seu. A revisão acontece uma vez, quando você salva o rascunho. Só o envio simulado conta como o que o João comunicou, e a demonstração só avança depois dele.",
     onde: { persona: "joao", aba: "slack" },
   },
   {
@@ -94,12 +94,18 @@ export interface Evidencia {
   miniatura?: string;
   previa?: string;
   em: number;
+  /** Verdadeiro quando a resposta é a gravada (IA inativa), e não uma leitura feita na hora. */
+  gravada: boolean;
   /** Leitura que valia antes deste registro, para mostrar o antes e o depois. */
   antes: LeituraAurora;
   resposta: RespostaEvidencia;
 }
 
-export type PontoBossa = "independente" | "com_apoio" | "ausente";
+/**
+ * independente: o João escreveu a explicação sozinho; com_apoio: ela entrou depois da revisão;
+ * sugerido: o texto enviado partiu da sugestão de e-mail do agente; ausente: não explicou.
+ */
+export type PontoBossa = "independente" | "com_apoio" | "sugerido" | "ausente";
 
 export interface Envio {
   assunto: string;
@@ -108,7 +114,7 @@ export interface Envio {
   fatos: FatosEmail;
   /** De onde veio o texto enviado. */
   caminho: "original" | "sugestao" | "editado" | "sem_revisao";
-  /** O ponto de fundo (explicar o que depende do prazo) apareceu sem apoio, com apoio ou não apareceu. */
+  /** O ponto de fundo (explicar o que depende do prazo) apareceu sem apoio, com apoio, a partir da sugestão do agente ou não apareceu. */
   ponto: PontoBossa;
 }
 
@@ -117,15 +123,15 @@ export interface Rascunho {
   corpo: string;
   /** Último texto salvo. */
   salvo: string | null;
-  revisao: { entrada: string; resultado: RevisaoEmail; modelo: string; ms: number; em: number } | null;
-  /** Fatos do primeiro rascunho revisado: é o que o João escreveu antes de qualquer apoio. */
+  revisao: { entrada: string; resultado: RevisaoEmail; modelo: string; ms: number; em: number; gravada: boolean } | null;
+  /** Fatos do primeiro rascunho do próprio João que foi revisado: o que ele escreveu antes de qualquer apoio. */
   primeira: FatosEmail | null;
   dispensada: boolean;
   enviado: Envio | null;
 }
 
 export interface Sessao {
-  v: 4;
+  v: 5;
   id: string;
   passo: number;
   persona: Persona;
@@ -143,15 +149,19 @@ export function novoId(): string {
   return `s-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
 }
 
+export function rascunhoInicial(): Rascunho {
+  return { assunto: ASSUNTO_BOSSA, corpo: SUGESTAO_BOSSA, salvo: null, revisao: null, primeira: null, dispensada: false, enviado: null };
+}
+
 export function sessaoInicial(): Sessao {
   return {
-    v: 4,
+    v: 5,
     id: novoId(),
     passo: 0,
     persona: "joao",
     aba: "slack",
     evidencias: [],
-    rascunho: { assunto: ASSUNTO_BOSSA, corpo: "", salvo: null, revisao: null, primeira: null, dispensada: false, enviado: null },
+    rascunho: rascunhoInicial(),
     decisao: null,
     uso: { evidencias: 0, revisoes: 0 },
   };
@@ -188,21 +198,59 @@ export const MUDA_LEITURA = (c: Conclusao) => FORCA[c] > 0;
 
 export type SituacaoBossa = PontoBossa | "nao_enviado" | "pendente";
 
-/** O que o João comunicou ao Bruno. Só o envio simulado conta; rascunho salvo não. */
+/**
+ * O que o João comunicou ao Bruno. Só o envio simulado conta; rascunho salvo não.
+ * Antes da semana da Bossa nada aparece, mesmo que o visitante tenha voltado no roteiro.
+ */
 export function situacaoBossa(s: Pick<Sessao, "rascunho" | "passo">): SituacaoBossa {
+  if (s.passo < PASSO_BOSSA_PRAZO) return "pendente";
   if (s.rascunho.enviado) return s.rascunho.enviado.ponto;
   return s.passo > PASSO_BOSSA_PRAZO ? "nao_enviado" : "pendente";
 }
 
+const palavras = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}/]+/gu, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean);
+
+const TRECHO_COMUM = 8;
+
 /**
- * Classifica o envio. `primeira` são os fatos do primeiro rascunho revisado
- * (o que o João escreveu sozinho); `houveRevisao` diz se ele viu alguma
- * sugestão antes de enviar.
+ * O texto partiu da sugestão de e-mail do agente? Regra fixa: sim, se ele repete
+ * pelo menos oito palavras seguidas da sugestão.
  */
-export function classificarPonto(fatosEnviados: FatosEmail, primeira: FatosEmail | null, houveRevisao: boolean): PontoBossa {
+export function partiuDaSugestao(texto: string): boolean {
+  const sugestao = palavras(SUGESTAO_BOSSA);
+  const alvo = ` ${palavras(texto).join(" ")} `;
+  for (let i = 0; i + TRECHO_COMUM <= sugestao.length; i++) {
+    if (alvo.includes(` ${sugestao.slice(i, i + TRECHO_COMUM).join(" ")} `)) return true;
+  }
+  return false;
+}
+
+/**
+ * Classifica o envio. `primeira` são os fatos do primeiro rascunho do próprio João
+ * que foi revisado; `houveRevisao` diz se ele viu alguma revisão antes de enviar;
+ * `daSugestao` diz se o texto enviado partiu da sugestão de e-mail do agente.
+ */
+export function classificarPonto(fatosEnviados: FatosEmail, primeira: FatosEmail | null, houveRevisao: boolean, daSugestao = false): PontoBossa {
   if (fatosEnviados.impacto !== "presente") return "ausente";
+  if (daSugestao) return "sugerido";
   if (!houveRevisao || !primeira) return "independente";
   return primeira.impacto === "presente" ? "independente" : "com_apoio";
+}
+
+/**
+ * Para fins de demonstração, dois eventos pedem uma ação antes de avançar:
+ * anexar um registro na Aurora e simular o envio do e-mail na Bossa.
+ */
+export function travaDoPasso(s: Pick<Sessao, "passo" | "evidencias" | "rascunho">): string | null {
+  if (s.passo === 0 && s.evidencias.length === 0) return "Para avançar, use o exemplo ou anexe um registro na conversa do João.";
+  if (s.passo === PASSO_BOSSA_PRAZO && !s.rascunho.enviado) return "Para avançar, simule o envio do e-mail ao Bruno.";
+  return null;
 }
 
 /** A evidência da Aurora só pode ser anexada até o fechamento da quinzena. */

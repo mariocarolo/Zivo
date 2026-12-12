@@ -5,11 +5,13 @@ import { LIMITES, type EntradaEvidencia, type RespostaEvidencia } from "@/lib/ai
 import { chamar } from "@/lib/api";
 import { prepararArquivo, type ArquivoPronto } from "@/lib/arquivo";
 import { FORCA } from "@/lib/ai/tipos";
+import { dataCurta } from "@/lib/datas";
+import { EXEMPLO_GRAVADO, GRAVADA_EM, evidenciaGravada } from "@/lib/gravadas";
 import { leituraAurora, leituraDepois, novoId, podeAnexar, type Evidencia } from "@/lib/sessao";
 import { NAO_MUDA_AURORA, SEM_MUDANCA, feedbackAurora } from "@/lib/textos";
 import { useApp } from "./contexto";
 
-const EXEMPLO = { arquivo: "/exemplos/whatsapp-terca.png", nome: "whatsapp-terca.png" };
+const EXEMPLO = EXEMPLO_GRAVADO;
 
 const OUTROS = [
   { arquivo: EXEMPLO.arquivo, nome: EXEMPLO.nome, rotulo: "Mensagem de terça com prazo e impacto (o exemplo)", formato: "PNG" },
@@ -18,6 +20,7 @@ const OUTROS = [
   { arquivo: "/exemplos/whatsapp-outro-cliente.png", nome: "whatsapp-outro-cliente.png", rotulo: "Conversa sobre outro cliente", formato: "PNG" },
 ];
 
+/** Marca do que o modelo gerou na hora. */
 export function Vivo({ modelo, ms, oQue }: { modelo: string; ms: number; oQue: string }) {
   return (
     <p className="vivo">
@@ -27,49 +30,84 @@ export function Vivo({ modelo, ms, oQue }: { modelo: string; ms: number; oQue: s
   );
 }
 
+/** Marca de uma resposta gravada, usada quando a IA está inativa. Nunca aparece como resposta feita na hora. */
+export function Gravada({ oQue, entrada }: { oQue: string; entrada: string }) {
+  return (
+    <p className="gravada">
+      <span className="gravada-marca" aria-hidden="true" />
+      {oQue} gravada, não gerada agora. A IA está inativa. Em {dataCurta(GRAVADA_EM)}/2026, fora deste site, um modelo de IA recebeu {entrada} e as mesmas instruções do
+      agente; o texto é a resposta que ele deu.
+    </p>
+  );
+}
+
+/** "IA Ativa" ou "IA Inativa": diz ao visitante se o que ele enviar será lido por um modelo agora. */
+export function SeloIA({ comTexto = false }: { comTexto?: boolean }) {
+  const { ia } = useApp();
+  const rotulo = ia === "ativa" ? "IA Ativa" : ia === "inativa" ? "IA Inativa" : "Verificando a IA";
+  const explica =
+    ia === "ativa"
+      ? "O que você anexar ou escrever é lido por um modelo de IA na hora, e a leitura muda o resto da demonstração."
+      : ia === "inativa"
+        ? "O modelo de IA não está respondendo. A demonstração segue com o exemplo e com respostas gravadas, sempre com o mesmo resultado."
+        : "Consultando o servidor para saber se o modelo de IA está respondendo.";
+  return (
+    <span className="selo-ia-grupo">
+      <span className={`selo-ia selo-ia-${ia}`} role="status" title={explica}>
+        <span className="selo-ia-marca" aria-hidden="true" />
+        {rotulo}
+      </span>
+      {comTexto && <span className="selo-ia-texto">{explica}</span>}
+    </span>
+  );
+}
+
 interface Falha {
   texto: string;
   detalhe?: string;
   repetir?: () => void;
 }
 
-/** Ações para anexar um registro à conversa. O exemplo passa pelo mesmo caminho de um arquivo enviado pelo visitante. */
+/** Ações para anexar um registro à conversa. Com a IA ativa, o exemplo passa pelo mesmo caminho de um arquivo enviado pelo visitante. */
 export function AnexarEvidencia() {
-  const { s, mudar } = useApp();
+  const { s, mudar, ia, conferirIA } = useApp();
   const entrada = useRef<HTMLInputElement>(null);
   const [pendente, setPendente] = useState<{ nome: string; miniatura?: string } | null>(null);
   const [falha, setFalha] = useState<Falha | null>(null);
+  const [aquecido, setAquecido] = useState(false);
 
   if (!podeAnexar(s)) return null;
   const cheio = s.evidencias.length >= LIMITES.evidenciasPorSessao;
+  const inativa = ia === "inativa";
+  const exemploGravadoJaUsado = s.evidencias.some((e) => e.gravada);
+
+  const registrar = (pronto: { nome: string; tipo: Evidencia["tipo"]; miniatura?: string; previa?: string }, origem: Evidencia["origem"], resposta: RespostaEvidencia, gravada: boolean) =>
+    mudar((x) => ({
+      ...x,
+      evidencias: [
+        ...x.evidencias,
+        { id: novoId(), nome: pronto.nome, tipo: pronto.tipo, origem, miniatura: pronto.miniatura, previa: pronto.previa, em: Date.now(), gravada, antes: leituraAurora(x), resposta },
+      ],
+      uso: { ...x.uso, evidencias: x.uso.evidencias + 1 },
+    }));
 
   const analisar = async (pronto: ArquivoPronto, origem: Evidencia["origem"]) => {
     setFalha(null);
     setPendente({ nome: pronto.entrada.nome, miniatura: pronto.miniatura });
     const r = await chamar<RespostaEvidencia>("/api/evidencia", { sessao: s.id, leitura: leituraAurora(s), entrada: pronto.entrada satisfies EntradaEvidencia });
-    setPendente(null);
     if (!r.ok) {
-      setFalha({ texto: r.erro.erro, detalhe: r.erro.detalhe, repetir: r.erro.codigo === "entrada" ? undefined : () => void analisar(pronto, origem) });
+      // Uma falha do serviço pode significar que a IA ficou inativa: confere antes de oferecer nova tentativa.
+      const modo = r.erro.codigo === "entrada" || r.erro.codigo === "limite" || r.erro.codigo === "recusa" ? "ativa" : await conferirIA();
+      setPendente(null);
+      setFalha({
+        texto: r.erro.erro,
+        detalhe: r.erro.detalhe,
+        repetir: r.erro.codigo === "entrada" || modo !== "ativa" ? undefined : () => void analisar(pronto, origem),
+      });
       return;
     }
-    mudar((x) => ({
-      ...x,
-      evidencias: [
-        ...x.evidencias,
-        {
-          id: novoId(),
-          nome: pronto.entrada.nome,
-          tipo: pronto.entrada.tipo,
-          origem,
-          miniatura: pronto.miniatura,
-          previa: pronto.previa,
-          em: Date.now(),
-          antes: leituraAurora(x),
-          resposta: r.dados,
-        },
-      ],
-      uso: { ...x.uso, evidencias: x.uso.evidencias + 1 },
-    }));
+    setPendente(null);
+    registrar({ nome: pronto.entrada.nome, tipo: pronto.entrada.tipo, miniatura: pronto.miniatura, previa: pronto.previa }, origem, r.dados, false);
   };
 
   const receber = async (arquivo: File, origem: Evidencia["origem"]) => {
@@ -94,15 +132,42 @@ export function AnexarEvidencia() {
     }
   };
 
-  const ocupado = !!pendente;
+  /** IA inativa: o exemplo entra com a resposta gravada. Nenhuma chamada ao modelo é feita. */
+  const usarGravado = async () => {
+    setFalha(null);
+    let miniatura: string | undefined;
+    try {
+      const r = await fetch(EXEMPLO.arquivo);
+      if (r.ok) {
+        const blob = await r.blob();
+        const pronto = await prepararArquivo(new File([blob], EXEMPLO.nome, { type: blob.type }));
+        if (!("erro" in pronto)) miniatura = pronto.miniatura;
+      }
+    } catch {
+      // Sem a miniatura, o registro entra do mesmo jeito: a resposta gravada não depende dela.
+    }
+    registrar({ nome: EXEMPLO.nome, tipo: "imagem", miniatura }, "exemplo", evidenciaGravada(), true);
+  };
+
+  /** Deixa os arquivos de exemplo no cache do navegador assim que a lista é aberta. */
+  const aquecer = () => {
+    if (aquecido) return;
+    setAquecido(true);
+    for (const o of OUTROS) void fetch(o.arquivo).catch(() => undefined);
+  };
+
+  const ocupado = !!pendente || ia === "verificando";
 
   return (
     <div className="anexar">
+      <p className="anexar-modo">
+        <SeloIA comTexto />
+      </p>
       {pendente && (
         <div className="pendente" role="status">
           {pendente.miniatura && <img src={pendente.miniatura} alt="" />}
           <p>
-            <strong>Lendo {pendente.nome}.</strong> O modelo de IA está lendo o conteúdo do arquivo. Costuma levar de 5 a 20 segundos.
+            <strong>Lendo {pendente.nome}.</strong> O arquivo já foi carregado. Agora o modelo de IA está lendo o conteúdo, o que costuma levar de 5 a 20 segundos.
           </p>
         </div>
       )}
@@ -112,8 +177,11 @@ export function AnexarEvidencia() {
             <strong>{falha.texto}</strong>
           </p>
           {falha.detalhe && <p className="falha-detalhe">{falha.detalhe}</p>}
-          <p>Nada foi registrado. A leitura do caso continua como estava.</p>
-          {falha.repetir && (
+          <p>
+            Nada foi registrado. A leitura do caso continua como estava.
+            {inativa && " Com a IA inativa, você pode seguir com o exemplo e a resposta gravada."}
+          </p>
+          {falha.repetir && !inativa && (
             <button type="button" className="botao" onClick={falha.repetir}>
               Tentar novamente
             </button>
@@ -122,6 +190,21 @@ export function AnexarEvidencia() {
       )}
       {cheio ? (
         <p className="nota">Esta demonstração aceita até {LIMITES.evidenciasPorSessao} registros por sessão. Use Reiniciar demonstração para testar outros.</p>
+      ) : inativa ? (
+        <>
+          <div className="linha-botoes">
+            <button type="button" className="botao botao-principal" disabled={exemploGravadoJaUsado} onClick={() => void usarGravado()}>
+              {exemploGravadoJaUsado ? "Exemplo anexado" : "Usar exemplo"}
+            </button>
+            <button type="button" className="botao" disabled>
+              Anexar evidência própria
+            </button>
+          </div>
+          <p className="nota">
+            Com a IA inativa, a demonstração usa só o exemplo: a mensagem de WhatsApp de terça-feira, 25/08, do João para o André (fictícia), com uma resposta gravada. O
+            resultado é sempre o mesmo. Arquivos próprios e os outros casos de teste voltam quando a IA estiver ativa.
+          </p>
+        </>
       ) : (
         <>
           <div className="linha-botoes">
@@ -129,14 +212,14 @@ export function AnexarEvidencia() {
               Usar exemplo
             </button>
             <button type="button" className="botao" disabled={ocupado} onClick={() => entrada.current?.click()}>
-              Anexar evidência
+              Anexar evidência própria
             </button>
             <input
               ref={entrada}
               type="file"
               className="so-leitor"
               tabIndex={-1}
-              aria-label="Anexar evidência"
+              aria-hidden="true"
               accept="image/png,image/jpeg,image/webp,text/plain,message/rfc822,.txt,.eml"
               onChange={(e) => {
                 const arquivo = e.target.files?.[0];
@@ -146,13 +229,16 @@ export function AnexarEvidencia() {
             />
           </div>
           <p className="nota">
-            O exemplo é uma captura fictícia de WhatsApp do João para o André. Ela é enviada ao modelo como qualquer arquivo seu. Formatos aceitos: {LIMITES.formatos}. Imagens
-            de até 12 MB, texto de até {LIMITES.textoCaracteres.toLocaleString("pt-BR")} caracteres. O modelo lê o texto do registro. Nome e foto do contato não entram na
-            análise.
+            O exemplo é uma captura fictícia de WhatsApp do João para o André, de terça-feira, 25/08. Ela é enviada ao modelo como qualquer arquivo seu. Formatos aceitos:{" "}
+            {LIMITES.formatos}. Imagens de até 12 MB, texto de até {LIMITES.textoCaracteres.toLocaleString("pt-BR")} caracteres. O modelo lê o texto do registro. Nome e foto do
+            contato não entram na análise.
           </p>
-          <details className="outros-casos">
+          <details className="outros-casos" onToggle={(e) => e.currentTarget.open && aquecer()}>
             <summary>Testar outros casos</summary>
-            <p className="nota">Arquivos fictícios para ver quando a leitura muda em parte ou não muda. Você também pode baixar, alterar e anexar.</p>
+            <p className="nota">
+              Arquivos fictícios e pequenos (até 110 KB) para ver quando a leitura muda em parte ou não muda. “Usar” envia o arquivo ao modelo; a espera é a leitura pela IA,
+              não o download. Você também pode baixar, alterar e anexar.
+            </p>
             <ul>
               {OUTROS.map((o) => (
                 <li key={o.arquivo}>
@@ -184,6 +270,7 @@ export function AnexoDoJoao({ e }: { e: Evidencia }) {
       {e.miniatura ? <img className="anexo-imagem" src={e.miniatura} alt={`Captura anexada: ${e.nome}`} /> : <pre className="anexo-texto">{e.previa}</pre>}
       <p className="nota">
         {e.nome} · {e.origem === "exemplo" ? "arquivo de exemplo" : "arquivo enviado por você"}
+        {e.gravada && " · IA inativa"}
       </p>
     </div>
   );
@@ -199,7 +286,7 @@ export function RespostaDoAgente({ e }: { e: Evidencia }) {
 
   return (
     <div className="resposta-evidencia">
-      <Vivo modelo={e.resposta.modelo} ms={e.resposta.ms} oQue="Resposta" />
+      {e.gravada ? <Gravada oQue="Resposta" entrada="este mesmo exemplo" /> : <Vivo modelo={e.resposta.modelo} ms={e.resposta.ms} oQue="Resposta" />}
       <p>{a.mensagem}</p>
 
       <dl className="tres-partes">
@@ -253,7 +340,7 @@ export function RespostaDoAgente({ e }: { e: Evidencia }) {
       )}
       {a.transcricao && (
         <details>
-          <summary>Ver o texto que o modelo leu no arquivo</summary>
+          <summary>{e.gravada ? "Ver o texto que o modelo leu no arquivo, na gravação" : "Ver o texto que o modelo leu no arquivo"}</summary>
           <pre className="anexo-texto">{a.transcricao}</pre>
         </details>
       )}

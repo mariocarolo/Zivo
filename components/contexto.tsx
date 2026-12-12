@@ -2,7 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FonteId } from "@/lib/records";
-import { CHAVE, PASSOS, ULTIMO_PASSO, sessaoInicial, type Aba, type Persona, type Sessao } from "@/lib/sessao";
+import type { EstadoIA } from "@/lib/ai/tipos";
+import { CHAVE, PASSOS, ULTIMO_PASSO, sessaoInicial, travaDoPasso, type Aba, type Persona, type Sessao } from "@/lib/sessao";
+
+/** "verificando" dura só o tempo da consulta ao servidor, ao abrir a página. */
+export type ModoIA = "verificando" | "ativa" | "inativa";
 
 interface App {
   s: Sessao;
@@ -12,6 +16,11 @@ interface App {
   mudar: (fn: (s: Sessao) => Sessao) => void;
   reiniciar: () => void;
   avancar: () => void;
+  voltar: () => void;
+  /** Se a IA da demonstração está respondendo. Inativa: valem as respostas gravadas. */
+  ia: ModoIA;
+  /** Consulta o servidor de novo, por exemplo depois de uma chamada que falhou. */
+  conferirIA: () => Promise<ModoIA>;
   ir: (persona: Persona, aba: Aba) => void;
   fonte: FonteId | null;
   abrirFonte: (id: FonteId) => void;
@@ -29,7 +38,7 @@ const VAZIA: Sessao = { ...sessaoInicialEstavel() };
 /** Sessão de espera, igual no servidor e no navegador, usada só até a leitura do armazenamento local. */
 function sessaoInicialEstavel(): Sessao {
   return {
-    v: 4,
+    v: 5,
     id: "",
     passo: 0,
     persona: "joao",
@@ -48,7 +57,7 @@ function ler(): Sessao | null {
     const o = JSON.parse(bruto) as Partial<Sessao>;
     const valida =
       o &&
-      o.v === 4 &&
+      o.v === 5 &&
       typeof o.id === "string" &&
       o.id.length >= 8 &&
       Number.isInteger(o.passo) &&
@@ -73,7 +82,28 @@ export function Provedor({ children }: { children: ReactNode }) {
   const [fonte, setFonte] = useState<FonteId | null>(null);
   const [quinzena, setQuinzena] = useState<number | null>(null);
   const [editorAberto, setEditorAberto] = useState(false);
+  const [ia, setIa] = useState<ModoIA>("verificando");
   const gravar = useRef(false);
+
+  const conferirIA = useCallback(async (): Promise<ModoIA> => {
+    // "?ia=inativa" no endereço força o modo inativo neste navegador, sem consultar o servidor.
+    let modo: ModoIA = "inativa";
+    if (new URLSearchParams(window.location.search).get("ia") !== "inativa") {
+      try {
+        const r = await fetch("/api/status", { cache: "no-store" });
+        const estado = (await r.json()) as EstadoIA;
+        modo = r.ok && estado.ia === "ativa" ? "ativa" : "inativa";
+      } catch {
+        modo = "inativa";
+      }
+    }
+    setIa(modo);
+    return modo;
+  }, []);
+
+  useEffect(() => {
+    void conferirIA();
+  }, [conferirIA]);
 
   useEffect(() => {
     setS(ler() ?? sessaoInicial());
@@ -104,8 +134,20 @@ export function Provedor({ children }: { children: ReactNode }) {
     setQuinzena(null);
     setEditorAberto(false);
     setS((atual) => {
-      if (atual.passo >= ULTIMO_PASSO) return atual;
+      if (atual.passo >= ULTIMO_PASSO || travaDoPasso(atual)) return atual;
       const passo = atual.passo + 1;
+      return { ...atual, passo, ...PASSOS[passo].onde };
+    });
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  /** Volta um evento. Nada do que o visitante fez é apagado; as telas só mostram o que já existia naquela semana. */
+  const voltar = useCallback(() => {
+    setQuinzena(null);
+    setEditorAberto(false);
+    setS((atual) => {
+      if (atual.passo <= 0) return atual;
+      const passo = atual.passo - 1;
       return { ...atual, passo, ...PASSOS[passo].onde };
     });
     window.scrollTo({ top: 0 });
@@ -123,6 +165,9 @@ export function Provedor({ children }: { children: ReactNode }) {
       mudar,
       reiniciar,
       avancar,
+      voltar,
+      ia,
+      conferirIA,
       ir,
       fonte,
       abrirFonte: setFonte,
@@ -132,7 +177,7 @@ export function Provedor({ children }: { children: ReactNode }) {
       editorAberto,
       abrirEditor: setEditorAberto,
     }),
-    [s, pronto, mudar, reiniciar, avancar, ir, fonte, quinzena, editorAberto],
+    [s, pronto, mudar, reiniciar, avancar, voltar, ia, conferirIA, ir, fonte, quinzena, editorAberto],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
