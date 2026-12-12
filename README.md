@@ -75,7 +75,7 @@ A conta fica em `lib/kpi.ts` e é feita sempre até a data do evento atual, para
 - O uso subiu depois do segundo treinamento. Os dados não provam que foi por causa dele, e a interface diz isso.
 - A adoção mostra só a Bossa; o início de uso da Aurora fica fora das 12 semanas.
 - Uma captura de conversa sem data visível não comprova o dia do envio. O protótipo reconhece o conteúdo e deixa o momento em aberto.
-- As chamadas ao vivo ainda não foram verificadas de ponta a ponta: até aqui o serviço de IA recusou todas por falta de crédito (HTTP 403).
+- As chamadas ao vivo foram verificadas em produção em 12/12/2026 com os quatro arquivos de exemplo e três e-mails (sugestão do agente, texto sem prazo nem impacto, texto com a data errada): todas deram a leitura esperada. Arquivos e textos fora desse conjunto não foram testados.
 
 ## Como um piloto mediria
 
