@@ -181,7 +181,7 @@ Executado localmente em 13/Dez de 2026.
 | 15 cenários no navegador, com a revisão desligada e com o modelo substituto | `npm run test:navegador` | 698 de 698 verificações. |
 | Telas em 1366×768, 768×1024 e celular (390×844) | Cenário 15 e conferência visual das capturas | Sem rolagem horizontal e sem botão cortado. No Evento 1 em 1366×768, os dois indicadores aparecem sem rolar. |
 | Chamada a um modelo real com as instruções da V4 | Não executada: a revisão ao vivo está desligada e este ambiente não tem credencial | **Não verificado.** |
-| Publicação da V4 | Não feita. A produção continua na V3 | **Não publicado.** |
+| Publicação da V4 | Envio ao `main` em 13/Dez de 2026, a pedido do autor, com a revisão ao vivo desligada | A conferência do site publicado foi feita depois deste registro e não consta aqui. |
 
 O que os 15 cenários cobrem: abertura, nomes, títulos e subtítulos; os sete eventos nas duas personas e nas duas telas; Evento 1 em 1366×768; o fluxo do WhatsApp com a prévia antes e depois do envio (X, Escape, clique fora, foco e rolagem) e nenhuma chamada de IA; privacidade da Maria; Evento 3; o e-mail com a revisão desligada; revisão aceita; revisão recusada com “Enviar meu rascunho”; texto próprio completo, sugestão ajustada, texto sem relação e datas erradas; edição que invalida a revisão, resposta atrasada, erro do serviço, cinco respostas inválidas do modelo, marcação tratada como texto; tempo esgotado e sem conexão; Evento 5; as três decisões e a troca de decisão; refazer o e-mail; voltar, avançar, recarregar, reiniciar e dados salvos antigos.
 
