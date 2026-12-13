@@ -207,7 +207,8 @@ node tests/navegador/cenarios.mjs
 | 13 testes no navegador, com a IA inativa e com o modelo substituto | `tests/navegador/cenarios.mjs`, em 13/Dez de 2026 | 812 de 812 verificações, nos 13 testes. |
 | Telas em 1366×768, 1440×900, 1920×1080 e celular (390×844) | Teste 13 e conferência visual das capturas | Sem rolagem horizontal, sem texto cortado e topo em uma linha nas três resoluções de computador. Um defeito no topo da abertura em celular foi encontrado e corrigido. |
 | Chamadas a um modelo real pelo servidor com as instruções da V3 | Não executado: a IA está desligada por configuração | **Não testado.** Fazer ao reativar a IA. |
-| Publicação da V3 em produção | Não executado: a V3 está em um branch para revisão | **Não publicado.** A produção continua na V2. |
+| Publicação da V3 em produção | Envio ao `main` em 13/Dez de 2026, depois da revisão do autor | Publicado em https://zivo-gamma.vercel.app. |
+| Produção depois da publicação, com a IA inativa | Testes 1, 2, 3, 9 e 11 de `tests/navegador/cenarios.mjs` contra o site publicado; rotas de IA por requisição direta | 447 de 447 verificações. Rotas de IA: 503 para corpo válido e 400 para corpo malformado. Os testes com IA ativa não rodam em produção. |
 
 Não há script de lint no projeto.
 
