@@ -49,7 +49,7 @@ export function SeloIA({ comTexto = false }: { comTexto?: boolean }) {
     ia === "ativa"
       ? "O que você anexar ou escrever é lido por um modelo de IA na hora, e a leitura muda o resto da demonstração."
       : ia === "inativa"
-        ? "O modelo de IA não está respondendo. A demonstração segue com o exemplo e com respostas gravadas, sempre com o mesmo resultado."
+        ? "A IA ao vivo está desligada ou indisponível. A demonstração segue com o exemplo e com respostas gravadas, sempre com o mesmo resultado."
         : "Consultando o servidor para saber se o modelo de IA está respondendo.";
   return (
     <span className="selo-ia-grupo">

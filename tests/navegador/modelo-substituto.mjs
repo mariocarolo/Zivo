@@ -5,7 +5,7 @@
 // validação do texto) sem crédito de IA. Uso:
 //
 //   node tests/navegador/modelo-substituto.mjs            # escuta em 127.0.0.1:3199
-//   ANTHROPIC_API_KEY=substituto ANTHROPIC_BASE_URL=http://127.0.0.1:3199 npx next start -p 3101
+//   IA_MODO=ativa ANTHROPIC_API_KEY=substituto ANTHROPIC_BASE_URL=http://127.0.0.1:3199 npx next start -p 3101
 //
 // De onde vêm as respostas:
 //  - respostas/*.json: obtidas em 12/12/2026 de um modelo Claude que recebeu as

@@ -119,7 +119,11 @@ A demonstração acompanha um caso só: mostra o mecanismo, não prova o efeito,
 
 ## IA Ativa e IA Inativa
 
-O selo no topo diz o modo. `GET /api/status` faz uma chamada mínima e real ao modelo e guarda o resultado em memória por alguns minutos (`lib/ai/estado.ts`). Sem crédito, sem credencial ou com o serviço fora do ar, a demonstração segue com o exemplo e com as duas respostas gravadas, sempre marcadas como “gravada, não gerada agora”. Se uma chamada falha no meio do uso, a tela mostra o erro, preserva o rascunho e oferece nova tentativa. Para forçar o modo inativo: `IA_MODO=inativa` no servidor ou `?ia=inativa` no endereço.
+**Estado atual: a IA ao vivo está desligada por padrão.** O interruptor fica em `lib/ai/estado.ts` (`MODO_PADRAO`). Com ele em "inativa", o servidor não chama o modelo e a demonstração segue com o exemplo e com as duas respostas gravadas, sempre marcadas como “gravada, não gerada agora”. Toda a lógica da IA ativa continua no código (rotas, instruções, regras, validação e testes).
+
+**Para reativar:** defina `IA_MODO=ativa` no servidor (na Vercel: Settings, Environment Variables, e um novo deploy) ou mude `MODO_PADRAO` para "ativa".
+
+Com a IA ligada, o selo no topo diz o modo. `GET /api/status` faz uma chamada mínima e real ao modelo e guarda o resultado em memória por alguns minutos. Sem crédito, sem credencial ou com o serviço fora do ar, a demonstração cai para o modo inativo. Se uma chamada falha no meio do uso, a tela mostra o erro, preserva o rascunho e oferece nova tentativa. `?ia=inativa` no endereço força o modo inativo só naquele navegador.
 
 **O que são as respostas gravadas.** Em 12/12/2026, fora do site, um modelo Claude recebeu as instruções atuais do agente (`lib/ai/prompts.ts`), o mesmo formato de resposta e as mesmas entradas que a demonstração envia: a captura `public/exemplos/whatsapp-terca.png` e o e-mail sugerido. As duas respostas estão em `lib/gravadas.ts`, sem edição. A gravação foi feita em uma sessão de agente de programação, e não pela rota do servidor.
 
@@ -149,7 +153,7 @@ As credenciais ficam só no servidor. O código tenta, nesta ordem:
 2. `AI_GATEWAY_API_KEY`: Vercel AI Gateway com chave.
 3. Sem nenhuma variável, em um deployment na Vercel: AI Gateway autenticado pelo token OIDC do próprio deployment. Não há segredo guardado no projeto.
 
-No caminho 2 ou 3, o time da Vercel precisa ter crédito no AI Gateway: sem crédito, o Gateway responde HTTP 403 e a demonstração fica em **IA Inativa**. Variáveis opcionais: `AI_MODEL`, `AI_MODEL_ANTHROPIC`, `AI_EFFORT`, `IA_MODO` (ver `.env.example`).
+No caminho 2 ou 3, o time da Vercel precisa ter crédito no AI Gateway: sem crédito, o Gateway responde HTTP 403 e a demonstração fica em **IA Inativa**. Variáveis opcionais: `AI_MODEL`, `AI_MODEL_ANTHROPIC`, `AI_EFFORT` e `IA_MODO` (ver `.env.example`). Nenhuma chamada é feita enquanto `IA_MODO` não for `ativa`.
 
 ## Rodar e testar
 
@@ -178,7 +182,7 @@ node tests/navegador/modelo-substituto.mjs
 ```
 
 ```bash
-ANTHROPIC_API_KEY=substituto ANTHROPIC_BASE_URL=http://127.0.0.1:3199 npx next start -p 3101
+IA_MODO=ativa ANTHROPIC_API_KEY=substituto ANTHROPIC_BASE_URL=http://127.0.0.1:3199 npx next start -p 3101
 ```
 
 ```bash

@@ -9,8 +9,8 @@ import type { EstadoIA } from "./tipos";
  * respostas gravadas (lib/gravadas.ts), sempre identificadas como gravadas.
  *
  * A verificação é uma chamada mínima e real ao modelo, guardada em memória por
- * alguns minutos para não gastar a cada visita. IA_MODO=inativa força o modo
- * inativo sem chamar o modelo (útil para revisar a história com respostas fixas).
+ * alguns minutos para não gastar a cada visita. O interruptor abaixo (IA_MODO)
+ * liga ou desliga a IA ao vivo sem chamar o modelo.
  */
 
 const VALE_ATIVA_MS = 10 * 60 * 1000;
@@ -19,7 +19,18 @@ const VALE_INATIVA_MS = 2 * 60 * 1000;
 let guardado: { estado: EstadoIA; ate: number } | null = null;
 let emCurso: Promise<EstadoIA> | null = null;
 
-export const iaForcadaInativa = () => (process.env.IA_MODO || "").trim().toLowerCase() === "inativa";
+/**
+ * Interruptor da IA ao vivo. Enquanto o padrão for "inativa", o servidor não chama o
+ * modelo e a demonstração usa só as respostas gravadas. Nada da lógica da IA ativa foi
+ * removido: as rotas, as instruções, as regras e a validação continuam no código.
+ *
+ * Para reativar, sem mexer em mais nada: defina IA_MODO=ativa no servidor (na Vercel,
+ * em Settings > Environment Variables, seguido de um novo deploy) ou mude o padrão
+ * abaixo para "ativa".
+ */
+const MODO_PADRAO: "ativa" | "inativa" = "inativa";
+
+export const iaForcadaInativa = () => (process.env.IA_MODO || MODO_PADRAO).trim().toLowerCase() !== "ativa";
 
 /** Chamado pelas rotas depois de cada chamada real: evita uma verificação à parte. */
 export function anotarIA(funcionou: boolean, motivo?: EstadoIA["motivo"]) {
