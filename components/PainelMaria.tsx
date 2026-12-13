@@ -2,69 +2,61 @@
 
 import { useEffect, useRef, useState } from "react";
 import { dataCurta } from "@/lib/datas";
-import { LIMITE_DA_DECISAO, NIVEIS, NIVEL_ATUAL_PARA_MARIA, ORDEM_NIVEIS, efeitosDaDecisao, recomendacao } from "@/lib/delegacao";
-import { ROTULO_CATEGORIA, SEM_INTERVENCAO, equipe, type Categoria } from "@/lib/equipe";
-import { ROTULO_DO_REGISTRO } from "@/lib/fatos";
-import { KPIS, KPIS_ORDEM, NIVEL_ROTULO, PESSOAS, type Nivel } from "@/lib/records";
-import { PASSO_DECISAO, baseDaDecisao, decisaoDesatualizada, decisaoVigente, type NivelAutonomia } from "@/lib/sessao";
-import { QUINZENA_ABERTA, relatorioMaria, type LinhaRelatorio } from "@/lib/textos";
+import { LIMITE_DA_DECISAO, NIVEIS, NIVEL_ATUAL, ORDEM_NIVEIS, TITULO_DA_DECISAO, efeitosDaDecisao, recomendacao } from "@/lib/delegacao";
+import { equipe, type JoaoNaEquipe } from "@/lib/equipe";
+import { KPIS, NIVEL_ROTULO, PESSOAS, ROTULO_DO_REGISTRO, type Nivel } from "@/lib/records";
+import { PASSO_DECISAO, type NivelAtuacao } from "@/lib/sessao";
+import { QUINZENA_ABERTA, posicaoDoJoao, referencias, relatorioMaria, type Referencia } from "@/lib/textos";
 import { Fontes, Situacao } from "./base";
 import { useApp } from "./contexto";
+import { TotaisEquipe } from "./Equipe";
 
 const NIVEIS_ORDEM: Nivel[] = ["junior", "pleno", "senior"];
 
-const ROTULO: Record<LinhaRelatorio["situacao"], { tipo: "ok" | "atencao" | "neutro"; texto: string }> = {
-  abaixo: { tipo: "atencao", texto: "Abaixo da referência de pleno" },
-  na_referencia: { tipo: "ok", texto: "Na referência de pleno" },
-  sem_medida: { tipo: "neutro", texto: "Sem medição ainda" },
-};
+function marca(j: JoaoNaEquipe): { tipo: "ok" | "atencao" | "neutro"; texto: string } {
+  if (j.decisaoPendente) return { tipo: "atencao", texto: "Decisão pendente" };
+  if (j.categoria === "prontos") return { tipo: "ok", texto: "Ampliação aprovada" };
+  return { tipo: "neutro", texto: "Em acompanhamento" };
+}
 
-const MARCA: Record<Categoria, { tipo: "ok" | "atencao" | "neutro"; texto: string }> = {
-  decisao: { tipo: "atencao", texto: "Decisão pendente" },
-  acompanhamento: { tipo: "neutro", texto: "Em acompanhamento" },
-  sem_intervencao: { tipo: "ok", texto: "Sem intervenção" },
-};
-
-/** A decisão de autonomia: quatro opções, uma recomendada, e o que muda depois. A decisão é da Maria. */
+/**
+ * A decisão da Maria: três níveis de atuação para a próxima implantação, um deles
+ * recomendado. A escolha é dela, pode ser alterada, e não muda o cargo do João.
+ */
 function Escolhas() {
   const { s, mudar } = useApp();
   const r = recomendacao(s);
-  const vigente = decisaoVigente(s);
-  const desatualizada = decisaoDesatualizada(s);
   const efeito = efeitosDaDecisao(s);
-  const [escolha, setEscolha] = useState<NivelAutonomia>(desatualizada && s.decisao ? s.decisao.escolha : r.nivel);
-  const [revendo, setRevendo] = useState(false);
+  const [escolha, setEscolha] = useState<NivelAtuacao>(s.decisao?.escolha ?? r?.nivel ?? "junior");
+  const [alterando, setAlterando] = useState(false);
+  if (!r) return null;
 
-  const registrar = () => {
-    mudar((x) => ({ ...x, decisao: { escolha, base: baseDaDecisao(x), em: Date.now() } }));
-    setRevendo(false);
-  };
-
-  if (vigente && efeito && !revendo) {
+  if (efeito && !alterando) {
     return (
       <div className="decisao-registro" role="status">
         <p>
-          <strong>{efeito.titulo}</strong>
+          <strong>Decisão registrada. {efeito.titulo}</strong>
         </p>
         <dl className="fatos">
           <div>
-            <dt>O João foi avisado no Slack</dt>
+            <dt>Mensagem ao João no Slack</dt>
             <dd>{efeito.paraJoao}</dd>
           </div>
           <div>
-            <dt>{vigente.escolha === "manter" ? "Próximo passo" : "Seu acompanhamento"}</dt>
+            <dt>Seu acompanhamento</dt>
             <dd>{efeito.acompanhamento}</dd>
           </div>
         </dl>
+        <p className="nota">{LIMITE_DA_DECISAO}</p>
         <button
           type="button"
-          className="botao botao-quieto"
+          className="botao"
           onClick={() => {
-            setEscolha(vigente.escolha);
-            setRevendo(true);
+            setEscolha(efeito.escolha);
+            setAlterando(true);
           }}
         >
-          Rever decisão
+          Alterar decisão
         </button>
       </div>
     );
@@ -72,29 +64,31 @@ function Escolhas() {
 
   return (
     <fieldset className="escolhas">
-      <legend>Sua decisão</legend>
-      {desatualizada && (
-        <p className="aviso" role="status">
-          As evidências mudaram depois da sua decisão anterior. A recomendação foi recalculada e a decisão precisa ser reconfirmada. Enquanto isso, nada foi comunicado ao João.
-        </p>
-      )}
-      <p className="nota">{NIVEL_ATUAL_PARA_MARIA}</p>
+      <legend>{TITULO_DA_DECISAO}</legend>
+      <p className="nota">{NIVEL_ATUAL}</p>
       {ORDEM_NIVEIS.map((n) => (
         <label key={n} className="escolha">
-          <input type="radio" name="autonomia" checked={escolha === n} onChange={() => setEscolha(n)} />
+          <input type="radio" name="nivel-de-atuacao" value={n} checked={escolha === n} onChange={() => setEscolha(n)} />
           <span>
-            <strong>{NIVEIS[n].curto}.</strong>
+            <strong>{NIVEIS[n].rotulo}</strong>
             {n === r.nivel && <span className="etiqueta">Recomendado</span>}
-            {escolha === n && <span className="escolha-detalhe">{n === "manter" ? r.seManter : NIVEIS[n].detalhe}</span>}
+            <span className="escolha-detalhe">{NIVEIS[n].descricao}</span>
           </span>
         </label>
       ))}
       <div className="linha-botoes">
-        <button type="button" className="botao botao-principal" onClick={registrar}>
-          {desatualizada ? "Reconfirmar decisão" : escolha === r.nivel ? "Aceitar a recomendação" : "Registrar decisão"}
+        <button
+          type="button"
+          className="botao botao-principal"
+          onClick={() => {
+            mudar((x) => ({ ...x, decisao: { escolha, em: Date.now() } }));
+            setAlterando(false);
+          }}
+        >
+          {alterando ? "Registrar nova decisão" : "Registrar decisão"}
         </button>
-        {revendo && (
-          <button type="button" className="botao" onClick={() => setRevendo(false)}>
+        {alterando && (
+          <button type="button" className="botao" onClick={() => setAlterando(false)}>
             Cancelar
           </button>
         )}
@@ -104,54 +98,39 @@ function Escolhas() {
   );
 }
 
-function Linha({ linha }: { linha: LinhaRelatorio }) {
-  return (
-    <section className="relatorio-linha" aria-label={linha.nome}>
-      <div className="relatorio-resultado">
-        <h5>{linha.nome}</h5>
-        <p className="fracao">
-          <span className="fracao-numero">{linha.resultado}</span>
-          {linha.percentual && <span className="fracao-pct">{linha.percentual}</span>}
-          {linha.variacao && <span className="fracao-pct">{linha.variacao}</span>}
-        </p>
-        <p className="nota">{linha.denominador}</p>
-      </div>
-      <div className="relatorio-comportamento">
-        {linha.observacoes.length ? (
-          <ul className="observacoes">
-            {linha.observacoes.map((o) => (
-              <li key={o.id}>
-                <p>{o.texto}</p>
-                <Fontes ids={o.fontes} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="nota">Nenhum comportamento registrado ainda.</p>
-        )}
-      </div>
-    </section>
-  );
+function alcancou(r: Referencia, n: Nivel): string {
+  if (r.valor === null) return "Aguardando medição";
+  return r.valor >= KPIS[r.kpi].metas[n] ? "Alcançada" : "Não alcançada";
 }
 
-function Senioridade({ linhas }: { linhas: LinhaRelatorio[] }) {
+/** Uma seção só, recolhida: os resultados disponíveis na data, as três referências de cada indicador e o comportamento observado. */
+function Senioridade() {
+  const { s } = useApp();
+  const linhas = referencias(s);
+  const pos = posicaoDoJoao(s);
   return (
     <details className="relatorio-detalhes senioridade">
-      <summary>Referências internas por senioridade</summary>
-      <p className="nota">Visível só para a gestão. Valores ilustrativos.</p>
-      {KPIS_ORDEM.map((k) => {
-        const def = KPIS[k];
-        const linha = linhas.find((l) => l.kpi === k)!;
-        return (
-          <div key={k} className="tabela-rolagem">
+      <summary>Desempenho e referências por senioridade</summary>
+      <p className="nota">Visível só para a gestão. Valores ilustrativos. Os indicadores informam a decisão; não mudam o cargo nem definem a prontidão sozinhos.</p>
+      <p className="posicao">
+        {pos.cargo}
+        {pos.proxima && <> {pos.proxima}</>}
+      </p>
+      {linhas.map((l) => (
+        <section key={l.kpi} className="referencia" aria-label={l.nome}>
+          <h5>{l.nome}</h5>
+          <p className="referencia-resultado">
+            <span>Resultado:</span> {l.resultado ?? "Aguardando medição"}
+            {l.alcanca && l.alcanca !== "abaixo" && <Situacao tipo="ok">Alcança a referência de {NIVEL_ROTULO[l.alcanca]}</Situacao>}
+            {l.alcanca === "abaixo" && <Situacao tipo="atencao">Abaixo da referência de {NIVEL_ROTULO.junior}</Situacao>}
+          </p>
+          <div className="tabela-rolagem">
             <table className="tabela escada">
-              <caption>
-                {def.nome} <Situacao tipo={ROTULO[linha.situacao].tipo}>{ROTULO[linha.situacao].texto}</Situacao>
-              </caption>
               <thead>
                 <tr>
                   <th scope="col">Nível</th>
                   <th scope="col">Referência</th>
+                  <th scope="col">Resultado do João</th>
                   <th scope="col">Comportamento esperado</th>
                 </tr>
               </thead>
@@ -160,17 +139,28 @@ function Senioridade({ linhas }: { linhas: LinhaRelatorio[] }) {
                   <tr key={n} className={n === PESSOAS.joao.nivel ? "escada-atual" : undefined}>
                     <th scope="row">
                       {NIVEL_ROTULO[n]}
-                      {n === PESSOAS.joao.nivel && <span className="escada-voce"> (nível do João)</span>}
+                      {n === PESSOAS.joao.nivel && <span className="escada-voce"> (cargo do João)</span>}
                     </th>
-                    <td data-rotulo="Referência">{def.metas[n]}%</td>
-                    <td data-rotulo="Esperado">{def.comportamentos[n]}</td>
+                    <td data-rotulo="Referência">{KPIS[l.kpi].metas[n]}%</td>
+                    <td data-rotulo="Resultado do João">{alcancou(l, n)}</td>
+                    <td data-rotulo="Esperado">{KPIS[l.kpi].comportamentos[n]}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        );
-      })}
+          <p className="referencia-observado">
+            <span>Comportamento observado:</span>{" "}
+            {l.observado ? (
+              <>
+                {l.observado.texto} <Situacao tipo="neutro">Referência de {NIVEL_ROTULO[l.observado.nivel]}</Situacao>
+              </>
+            ) : (
+              "Evidência insuficiente até aqui."
+            )}
+          </p>
+        </section>
+      ))}
     </details>
   );
 }
@@ -192,50 +182,33 @@ function RelatorioJoao({ aoFechar }: { aoFechar: () => void }) {
         </button>
       </header>
 
-      <section className="recomendacao" aria-label="Recomendação">
-        <h4>{rel.temDecisao ? "Recomendação" : "Ação recomendada"}</h4>
+      <section className="recomendacao" aria-label={rel.titulo}>
+        <h4>{rel.titulo}</h4>
         <p className="decisao-proposta">{rel.acao}</p>
 
-        <div className="recomendacao-colunas">
-          <div>
-            <h4>Por quê</h4>
-            <ul className="observacoes">
-              {rel.porQue.map((p, i) => (
-                <li key={i}>
-                  <p>{p.texto}</p>
-                  {i === 0 && rel.registroDoColaborador && <p className="nota">{ROTULO_DO_REGISTRO}</p>}
-                  <Fontes ids={p.fontes} />
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h4>{!rel.temDecisao ? "O que ainda é incerto" : rel.incertezas.length > 1 ? "Pontos de atenção" : "Ponto de atenção"}</h4>
-            <ul className="lista-simples incertezas">
-              {rel.incertezas.map((t, i) => (
-                <li key={i}>{t}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <h4>Por quê</h4>
+        <ul className="observacoes">
+          {rel.porQue.map((p, i) => (
+            <li key={i}>
+              <p>{p.texto}</p>
+              {p.registro && <p className="registro-rotulo">{ROTULO_DO_REGISTRO}</p>}
+              <Fontes ids={p.fontes} rotulo="Evidências" />
+            </li>
+          ))}
+        </ul>
 
-        {rel.temDecisao && <Escolhas key={baseDaDecisao(s)} />}
-      </section>
-
-      <details className="relatorio-detalhes">
-        <summary>Indicadores e comportamentos observados</summary>
-        {rel.linhas.map((l) => (
-          <Linha key={l.kpi} linha={l} />
-        ))}
         {rel.contexto && (
           <aside className="contexto">
-            <h5>Contexto fora do controle do João</h5>
+            <h4>Contexto fora do controle do João</h4>
             <p>{rel.contexto.texto}</p>
-            <Fontes ids={[rel.contexto.fonte]} />
+            <Fontes ids={[rel.contexto.fonte]} rotulo="Evidência" />
           </aside>
         )}
-      </details>
-      <Senioridade linhas={rel.linhas} />
+
+        {rel.temDecisao && <Escolhas />}
+      </section>
+
+      <Senioridade />
     </article>
   );
 }
@@ -243,11 +216,11 @@ function RelatorioJoao({ aoFechar }: { aoFechar: () => void }) {
 export function PainelMaria() {
   const { s, relatorioAberto, verRelatorio } = useApp();
   const v = equipe(s);
-  const rel = relatorioMaria(s);
   const aberto = relatorioAberto ?? s.passo === PASSO_DECISAO;
   const alvo = useRef<HTMLDivElement>(null);
   const rolar = useRef(false);
   const j = v.joao;
+  const m = marca(j);
 
   useEffect(() => {
     if (aberto && rolar.current) alvo.current?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -259,54 +232,45 @@ export function PainelMaria() {
       <section className="equipe" aria-labelledby="equipe-titulo">
         <header className="painel-topo">
           <h2 id="equipe-titulo">Minha equipe</h2>
-          <p>Situação em {dataCurta(v.ate)}</p>
+          <p>
+            {v.pessoas} colaboradores · situação em {dataCurta(v.ate)}
+          </p>
         </header>
 
-        <ul className="equipe-totais" aria-label="Resumo da equipe">
-          <li>
-            <strong>{v.pessoas}</strong> colaboradores
-          </li>
-          {(["decisao", "acompanhamento", "sem_intervencao"] as Categoria[])
-            .filter((c) => v.totais[c] > 0)
-            .map((c) => (
-              <li key={c} className={`total-${c}`}>
-                <strong>{v.totais[c]}</strong> {v.totais[c] === 1 ? ROTULO_CATEGORIA[c].um : ROTULO_CATEGORIA[c].varios}
-              </li>
-            ))}
-        </ul>
+        <TotaisEquipe v={v} />
 
         {v.quinzenaAberta && <p className="aviso">{QUINZENA_ABERTA}</p>}
 
         <ul className="equipe-lista">
-          <li className={`membro membro-${j.categoria}`}>
+          <li className={j.decisaoPendente ? "membro membro-decisao" : "membro"}>
             <div className="membro-quem">
-              <p className="membro-nome">{j.nome}</p>
-              <Situacao tipo={MARCA[j.categoria].tipo}>{MARCA[j.categoria].texto}</Situacao>
+              <p className="membro-nome">João</p>
+              <Situacao tipo={m.tipo}>{m.texto}</Situacao>
             </div>
             <div className="membro-situacao">
               <p>{j.situacao}</p>
-              {rel.registroDoColaborador && <p className="nota">{ROTULO_DO_REGISTRO}</p>}
+              {j.usaRegistro && <p className="registro-rotulo">{ROTULO_DO_REGISTRO}</p>}
             </div>
             <p className="membro-acao">
               <span>Ação:</span> {j.acao}
             </p>
             <button
               type="button"
-              className={j.categoria === "decisao" && !aberto ? "botao botao-principal" : "botao"}
+              className={j.decisaoPendente && !aberto ? "botao botao-principal" : "botao"}
               aria-expanded={aberto}
               onClick={() => {
                 rolar.current = !aberto;
                 verRelatorio(!aberto);
               }}
             >
-              {aberto ? "Fechar detalhes" : j.categoria === "decisao" ? "Avaliar agora" : "Ver detalhes"}
+              {aberto ? "Fechar detalhes" : "Ver detalhes"}
             </button>
           </li>
-          <li className="membro membro-sem_intervencao membro-demais">
+          <li className="membro membro-demais">
             <div className="membro-quem">
-              <p className="membro-nome">Demais {v.demais} colaboradores</p>
+              <p className="membro-nome">Demais {v.pessoas - 1} colaboradores</p>
             </div>
-            <p className="membro-situacao">{SEM_INTERVENCAO}</p>
+            <p className="membro-situacao">Aparecem só nos totais acima. A demonstração acompanha o caso do João.</p>
           </li>
         </ul>
       </section>

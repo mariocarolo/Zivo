@@ -30,7 +30,7 @@ const ROTULOS: Record<string, string> = {
 export async function clienteIA(): Promise<ClienteIA> {
   if (process.env.ANTHROPIC_API_KEY) {
     const modelo = process.env.AI_MODEL_ANTHROPIC || "claude-opus-5-5";
-    return { client: new Anthropic({ maxRetries: 1, timeout: 55_000 }), modelo, rotulo: ROTULOS[modelo] ?? modelo };
+    return { client: new Anthropic({ maxRetries: 0, timeout: 40_000 }), modelo, rotulo: ROTULOS[modelo] ?? modelo };
   }
   let token = process.env.AI_GATEWAY_API_KEY || null;
   if (!token) {
@@ -47,7 +47,7 @@ export async function clienteIA(): Promise<ClienteIA> {
   }
   const modelo = process.env.AI_MODEL || "anthropic/claude-opus-5.5";
   return {
-    client: new Anthropic({ baseURL: GATEWAY, authToken: token, apiKey: null, maxRetries: 1, timeout: 55_000 }),
+    client: new Anthropic({ baseURL: GATEWAY, authToken: token, apiKey: null, maxRetries: 0, timeout: 40_000 }),
     modelo,
     rotulo: ROTULOS[modelo] ?? modelo,
   };

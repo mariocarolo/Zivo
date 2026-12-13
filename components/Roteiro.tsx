@@ -38,10 +38,10 @@ export function Roteiro() {
             <span className="roteiro-capitulo">
               Capítulo {passo.capitulo}: {CAPITULOS[passo.capitulo - 1]} ·{" "}
             </span>
-            Evento {s.passo + 1} de {PASSOS.length} · {passo.semanas} · {dataLongaMaiuscula(hojeDe(s))}
+            Evento {s.passo + 1}/{PASSOS.length} · {passo.semanas} · {dataLongaMaiuscula(hojeDe(s))}
           </p>
           <h1>{passo.titulo}</h1>
-          <p className="roteiro-guia">{passo.guia}</p>
+          <p className="roteiro-guia">{passo.subtitulo}</p>
         </div>
         <div className="roteiro-acoes">
           <div className="roteiro-navegacao">

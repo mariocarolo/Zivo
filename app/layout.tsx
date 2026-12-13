@@ -7,9 +7,9 @@ const titulo = Newsreader({ subsets: ["latin"], weight: ["400", "500"], style: [
 const texto = Instrument_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--fonte-texto", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Z Software · Performance contínua com Zivo (demonstração)",
+  title: "GC Software · Performance contínua com Zivo (demonstração)",
   description:
-    "Protótipo com dados fictícios: um agente dá feedback no momento do trabalho, reconhece a iniciativa do colaborador e leva à gestora e à liderança o que elas precisam para decidir.",
+    "Protótipo com dados fictícios: o People OS acompanha o desempenho de forma contínua, dá feedback no momento do trabalho e leva à gestora e à liderança o que elas precisam para decidir.",
   robots: { index: false, follow: false },
 };
 

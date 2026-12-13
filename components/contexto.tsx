@@ -2,12 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FonteId } from "@/lib/records";
-import type { EstadoIA } from "@/lib/ai/tipos";
-import { CHAVE, PASSOS, PASSO_LIDERANCA, ULTIMO_PASSO, hojeDe, sessaoInicial, travaDoPasso, type Aba, type Persona, type Sessao } from "@/lib/sessao";
-import { hojeMaria } from "@/lib/textos";
-
-/** "verificando" dura só o tempo da consulta ao servidor, ao abrir a página. */
-export type ModoIA = "verificando" | "ativa" | "inativa";
+import { CHAVE, PASSOS, PASSO_LIDERANCA, ULTIMO_PASSO, VERSAO, hojeDe, hojeMaria, rascunhoInicial, sessaoInicial, sessaoSalva, travaDoPasso, type Aba, type Persona, type Sessao } from "@/lib/sessao";
 
 interface App {
   s: Sessao;
@@ -21,10 +16,6 @@ interface App {
   reiniciar: () => void;
   avancar: () => void;
   voltar: () => void;
-  /** Se a IA da demonstração está respondendo. Inativa: valem as respostas gravadas. */
-  ia: ModoIA;
-  /** Consulta o servidor de novo, por exemplo depois de uma chamada que falhou. */
-  conferirIA: () => Promise<ModoIA>;
   ir: (persona: Persona, aba: Aba) => void;
   fonte: FonteId | null;
   abrirFonte: (id: FonteId) => void;
@@ -41,48 +32,14 @@ interface App {
 
 const Contexto = createContext<App | null>(null);
 
-const VAZIA: Sessao = { ...sessaoInicialEstavel() };
-
 /** Sessão de espera, igual no servidor e no navegador, usada só até a leitura do armazenamento local. */
-function sessaoInicialEstavel(): Sessao {
-  return {
-    v: 7,
-    id: "",
-    intro: true,
-    passo: 0,
-    persona: "joao",
-    aba: "painel",
-    evidencias: [],
-    rascunho: { assunto: "", corpo: "", salvo: null, revisao: null, dispensada: false, enviado: null },
-    decisao: null,
-    proposta: false,
-    uso: { evidencias: 0, revisoes: 0 },
-  };
-}
+const VAZIA: Sessao = { v: VERSAO, id: "", intro: true, passo: 0, persona: "joao", aba: "painel", registro: "nenhum", rascunho: rascunhoInicial(), decisao: null, uso: { revisoes: 0 } };
 
+/** Sessões de versões anteriores da demonstração são descartadas: a história recomeça do zero. */
 function ler(): Sessao | null {
   try {
     const bruto = window.localStorage.getItem(CHAVE);
-    if (!bruto) return null;
-    const o = JSON.parse(bruto) as Partial<Sessao>;
-    const valida =
-      o &&
-      o.v === 7 &&
-      typeof o.intro === "boolean" &&
-      typeof o.proposta === "boolean" &&
-      typeof o.id === "string" &&
-      o.id.length >= 8 &&
-      Number.isInteger(o.passo) &&
-      (o.passo as number) >= 0 &&
-      (o.passo as number) <= ULTIMO_PASSO &&
-      (o.persona === "joao" || o.persona === "maria" || (o.persona === "lideranca" && o.passo === PASSO_LIDERANCA)) &&
-      (o.aba === "painel" || o.aba === "slack") &&
-      Array.isArray(o.evidencias) &&
-      typeof o.rascunho === "object" &&
-      o.rascunho !== null &&
-      typeof o.rascunho.corpo === "string" &&
-      typeof o.uso === "object";
-    return valida ? (o as Sessao) : null;
+    return bruto ? sessaoSalva(JSON.parse(bruto)) : null;
   } catch {
     return null;
   }
@@ -94,7 +51,6 @@ export function Provedor({ children }: { children: ReactNode }) {
   const [fonte, setFonte] = useState<FonteId | null>(null);
   const [relatorioAberto, setRelatorioAberto] = useState<boolean | null>(null);
   const [editorAberto, setEditorAberto] = useState(false);
-  const [ia, setIa] = useState<ModoIA>("verificando");
   const [aviso, setAviso] = useState<string | null>(null);
   const relogioDoAviso = useRef<number | null>(null);
   const gravar = useRef(false);
@@ -104,26 +60,6 @@ export function Provedor({ children }: { children: ReactNode }) {
     setAviso(texto);
     relogioDoAviso.current = window.setTimeout(() => setAviso(null), 8000);
   }, []);
-
-  const conferirIA = useCallback(async (): Promise<ModoIA> => {
-    // "?ia=inativa" no endereço força o modo inativo neste navegador, sem consultar o servidor.
-    let modo: ModoIA = "inativa";
-    if (new URLSearchParams(window.location.search).get("ia") !== "inativa") {
-      try {
-        const r = await fetch("/api/status", { cache: "no-store" });
-        const estado = (await r.json()) as EstadoIA;
-        modo = r.ok && estado.ia === "ativa" ? "ativa" : "inativa";
-      } catch {
-        modo = "inativa";
-      }
-    }
-    setIa(modo);
-    return modo;
-  }, []);
-
-  useEffect(() => {
-    void conferirIA();
-  }, [conferirIA]);
 
   useEffect(() => {
     setS(ler() ?? sessaoInicial());
@@ -199,8 +135,6 @@ export function Provedor({ children }: { children: ReactNode }) {
       reiniciar,
       avancar,
       voltar,
-      ia,
-      conferirIA,
       ir,
       fonte,
       abrirFonte: setFonte,
@@ -212,7 +146,7 @@ export function Provedor({ children }: { children: ReactNode }) {
       aviso,
       avisar,
     }),
-    [s, pronto, iniciar, mudar, reiniciar, avancar, voltar, ia, conferirIA, ir, fonte, relatorioAberto, editorAberto, aviso, avisar],
+    [s, pronto, iniciar, mudar, reiniciar, avancar, voltar, ir, fonte, relatorioAberto, editorAberto, aviso, avisar],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

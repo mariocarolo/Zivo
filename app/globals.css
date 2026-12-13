@@ -1,5 +1,5 @@
 /*
-  Z Software · Performance contínua com Zivo (demonstração)
+  GC Software · Performance contínua com Zivo (demonstração)
   Papel claro, tinta escura, um vermelho de ação, cantos retos e marcadores quadrados.
 */
 
@@ -479,55 +479,6 @@ textarea {
 }
 
 /* ---------------------------------------------------------------- */
-/* Selo "IA Ativa" / "IA Inativa"                                    */
-/* ---------------------------------------------------------------- */
-
-.topo-acoes {
-  align-items: center;
-}
-
-.selo-ia {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border: 1px solid var(--linha-forte);
-  background: var(--papel);
-  color: var(--tinta-2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.selo-ia-marca {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  background: var(--linha-forte);
-}
-
-.selo-ia-ativa {
-  border-color: #7cc79c;
-  background: var(--verde-fundo);
-  color: #07522d;
-}
-
-.selo-ia-ativa .selo-ia-marca {
-  background: var(--verde);
-}
-
-.selo-ia-inativa {
-  border-color: #f0a3ad;
-  background: var(--erro-fundo);
-  color: #8a1222;
-}
-
-.selo-ia-inativa .selo-ia-marca {
-  background: var(--vermelho);
-}
-
-/* ---------------------------------------------------------------- */
 /* Roteiro: os sete eventos                                          */
 /* ---------------------------------------------------------------- */
 
@@ -734,67 +685,11 @@ textarea {
   white-space: nowrap;
 }
 
-.entradas {
-  margin: 0 0 28px;
-  background: var(--branco);
-  border: 1px solid var(--tinta);
-}
-
-.entradas > div {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 4px 24px;
-  padding: 16px 20px;
-}
-
-.entradas > div + div {
-  border-top: 1px solid var(--linha);
-}
-
-.entradas dt {
-  font-family: var(--titulo);
-  font-size: 1.1875rem;
-  line-height: 1.3;
-}
-
-.entradas dd {
-  max-width: 72ch;
-  margin: 0;
-}
-
 .kpi {
   margin-bottom: 20px;
   padding: 22px 20px 20px;
   background: var(--branco);
   border: 1px solid var(--linha-forte);
-}
-
-.relatorio-comportamento h5 {
-  margin-bottom: 10px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--tinta);
-  font-size: 0.875rem;
-}
-
-.fracao {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin-bottom: 10px;
-}
-
-.fracao-numero {
-  font-family: var(--titulo);
-  font-size: 2.25rem;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-}
-
-.fracao-pct {
-  font-family: var(--titulo);
-  font-size: 1.375rem;
-  color: var(--tinta-2);
 }
 
 .variacao {
@@ -964,28 +859,6 @@ details[open] > summary {
   margin-bottom: 4px;
 }
 
-.relatorio-linha {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-  gap: 16px 40px;
-  padding: 18px 0;
-  border-top: 1px solid var(--linha);
-}
-
-.relatorio-resultado h4 {
-  font-family: var(--titulo);
-  font-size: 1.1875rem;
-  font-weight: 400;
-}
-
-.relatorio-resultado .fracao-numero {
-  font-size: 1.875rem;
-}
-
-.relatorio-resultado .nota {
-  margin-bottom: 4px;
-}
-
 .contexto {
   margin: 0 0 16px;
   padding: 12px 14px;
@@ -1025,17 +898,6 @@ details[open] > summary {
   padding: 12px 14px;
   background: var(--verde-fundo);
   border: 1px solid var(--verde);
-}
-
-.piloto {
-  margin-bottom: 20px;
-  padding: 20px;
-  border: 1px solid var(--linha-forte);
-}
-
-.piloto h3 {
-  font-size: 1.25rem;
-  margin-bottom: 10px;
 }
 
 /* ---------------------------------------------------------------- */
@@ -1222,32 +1084,6 @@ details[open] > summary {
   max-width: 78ch;
 }
 
-.outros-casos {
-  margin-bottom: 10px;
-  font-size: 0.9375rem;
-}
-
-.outros-casos ul {
-  padding: 0;
-  list-style: none;
-}
-
-.outros-casos li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 16px;
-  margin: 0;
-  padding: 2px 0;
-  border-top: 1px solid var(--linha);
-}
-
-.outros-casos .linha-botoes {
-  margin: 0;
-  gap: 0;
-}
-
 .pendente {
   display: flex;
   align-items: center;
@@ -1302,35 +1138,6 @@ p.pendente {
 
 .falha p {
   margin-bottom: 6px;
-}
-
-.falha-detalhe {
-  font-size: 0.875rem;
-}
-
-.anexo-imagem {
-  display: block;
-  max-width: 220px;
-  margin-bottom: 6px;
-  border: 1px solid var(--linha-forte);
-}
-
-.anexo-texto {
-  max-height: 220px;
-  margin: 0 0 8px;
-  padding: 10px 12px;
-  overflow: auto;
-  background: var(--papel);
-  border: 1px solid var(--linha);
-  font-family: var(--texto);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
-}
-
-.lista-simples {
-  padding: 0;
-  list-style: none;
 }
 
 .enviado {
@@ -1520,22 +1327,6 @@ p.pendente {
   font-size: 0.8125rem;
 }
 
-.mudancas {
-  padding-left: 22px;
-}
-
-.mudancas li {
-  margin-bottom: 12px;
-}
-
-.mudancas p {
-  margin-bottom: 2px;
-}
-
-.mudancas .fontes {
-  margin-top: 2px;
-}
-
 .tom {
   margin-top: 18px;
   padding: 12px 14px;
@@ -1653,16 +1444,6 @@ p.pendente {
 
 p.email-corpo {
   padding: 0;
-}
-
-.numero-destaque {
-  font-family: var(--titulo);
-  font-size: 1.375rem;
-  line-height: 1.25;
-}
-
-.numero-destaque span {
-  color: var(--tinta-2);
 }
 
 /* ---------------------------------------------------------------- */
@@ -1821,30 +1602,11 @@ p.email-corpo {
   margin-bottom: 10px;
 }
 
-.saudacao {
-  margin-bottom: 16px;
-}
-
-.saudacao h2 {
-  font-size: 1.75rem;
-  margin-bottom: 2px;
-}
-
-.saudacao p {
-  margin: 0;
-  color: var(--tinta-2);
-}
-
-.grade-3,
 .grade-2 {
   display: grid;
   align-items: stretch;
   gap: 16px;
   margin-bottom: 16px;
-}
-
-.grade-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .grade-2 {
@@ -1879,10 +1641,6 @@ p.email-corpo {
 .cartao-situacao {
   margin-bottom: 12px;
   color: var(--tinta-2);
-}
-
-.cartao-linha {
-  margin-bottom: 4px;
 }
 
 .cartao-lista {
@@ -1939,12 +1697,6 @@ p.email-corpo {
   height: 16px;
   background: var(--vermelho);
   border-color: var(--vermelho);
-}
-
-.etapas-legenda {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--tinta-3);
 }
 
 .foco {
@@ -2012,32 +1764,6 @@ p.email-corpo {
   color: var(--tinta-2);
 }
 
-.por-projeto {
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--linha);
-}
-
-.por-projeto li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--linha);
-}
-
-.por-projeto li span:last-child {
-  font-weight: 600;
-  text-align: right;
-}
-
-.por-projeto li .por-projeto-espera {
-  font-weight: 400;
-  color: var(--tinta-3);
-}
-
 .cartao .observamos h4,
 .cartao .dica h4 {
   margin-top: 0;
@@ -2086,44 +1812,6 @@ p.email-corpo {
 
 .painel-maria .painel-topo {
   margin-bottom: 14px;
-}
-
-.equipe-totais {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-  background: var(--branco);
-  border: 1px solid var(--tinta);
-}
-
-.equipe-totais li {
-  flex: 1 1 150px;
-  margin: 0;
-  padding: 10px 14px;
-  border-right: 1px solid var(--linha);
-  font-size: 0.875rem;
-  line-height: 1.3;
-  color: var(--tinta-2);
-}
-
-.equipe-totais li:last-child {
-  border-right: 0;
-}
-
-.equipe-totais strong {
-  display: block;
-  font-family: var(--titulo);
-  font-size: 1.75rem;
-  font-weight: 400;
-  line-height: 1.1;
-  color: var(--tinta);
-}
-
-.equipe-totais .total-decisao strong {
-  color: var(--vermelho-escuro);
 }
 
 .equipe-lista {
@@ -2239,34 +1927,6 @@ p.email-corpo {
   margin-bottom: 16px;
 }
 
-.recomendacao-colunas {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 8px 32px;
-  margin-bottom: 8px;
-}
-
-.recomendacao-colunas h4 {
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--tinta);
-}
-
-.incertezas li {
-  position: relative;
-  margin-bottom: 8px;
-  padding-left: 16px;
-  font-size: 0.9375rem;
-  color: var(--tinta-2);
-}
-
-.incertezas li::before {
-  content: "?";
-  position: absolute;
-  left: 0;
-  font-weight: 600;
-  color: var(--ambar);
-}
-
 .escolhas {
   margin: 8px 0 14px;
   padding: 14px 16px 6px;
@@ -2325,12 +1985,6 @@ p.email-corpo {
   padding: 10px 0;
 }
 
-.relatorio-resultado h5 {
-  font-family: var(--titulo);
-  font-size: 1.125rem;
-  font-weight: 400;
-}
-
 .senioridade {
   margin: 0 0 12px;
   padding: 4px 14px;
@@ -2361,72 +2015,6 @@ p.email-corpo {
 /* Visão da liderança                                                */
 /* ---------------------------------------------------------------- */
 
-.lideranca-sinais {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0;
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
-  background: var(--branco);
-  border: 1px solid var(--tinta);
-}
-
-.lideranca-sinais li {
-  margin: 0;
-  padding: 14px 14px 6px;
-  border-right: 1px solid var(--linha);
-  font-size: 0.875rem;
-  color: var(--tinta-2);
-}
-
-.lideranca-sinais li:last-child {
-  border-right: 0;
-}
-
-.sinal-rotulo {
-  min-height: 2.6em;
-  margin-bottom: 4px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--tinta);
-}
-
-.sinal-valor {
-  margin-bottom: 4px;
-  font-family: var(--titulo);
-  font-size: 2.25rem;
-  line-height: 1.05;
-  color: var(--tinta);
-}
-
-.lideranca-equipes {
-  margin-bottom: 20px;
-  padding: 2px 16px;
-  border: 1px solid var(--linha);
-}
-
-.tabela-total th,
-.tabela-total td {
-  font-weight: 600;
-  border-top: 1px solid var(--tinta);
-}
-
-.gargalo {
-  margin-bottom: 20px;
-  padding: 20px 20px 12px;
-  background: var(--branco);
-  border: 2px solid var(--tinta);
-}
-
-.gargalo .decisao-proposta {
-  max-width: 44ch;
-}
-
-.gargalo > p {
-  max-width: 82ch;
-}
-
 .proposta {
   margin: 14px 0 6px;
   padding: 14px 16px 6px;
@@ -2444,94 +2032,9 @@ p.email-corpo {
   line-height: 1.3;
 }
 
-.piloto-objetivos {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 28px;
-}
-
-.piloto-objetivos h4 {
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--tinta);
-}
-
-.medida {
-  border-bottom: 1px solid var(--linha);
-  font-size: 0.9375rem;
-}
-
-.medida .fatos > div {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-}
-
 /* ---------------------------------------------------------------- */
 /* Conversa: conclusão, dica e resumo para a Maria                   */
 /* ---------------------------------------------------------------- */
-
-.veredito {
-  margin-bottom: 12px;
-  padding: 12px 14px 4px;
-  background: var(--papel);
-  border: 1px solid var(--tinta);
-}
-
-.veredito-mudou {
-  background: var(--verde-fundo);
-  border-color: var(--verde);
-}
-
-.veredito-titulo {
-  margin-bottom: 4px;
-  font-family: var(--titulo);
-  font-size: 1.125rem;
-}
-
-.veredito-mudou .veredito-titulo::before {
-  content: "✓ ";
-}
-
-.veredito p {
-  margin-bottom: 8px;
-}
-
-.conversa-dica {
-  padding: 10px 12px;
-  background: var(--papel);
-  border-left: 3px solid var(--vermelho);
-  font-size: 0.9375rem;
-}
-
-.conversa-dica strong {
-  color: var(--vermelho-escuro);
-}
-
-.previa-maria {
-  margin: 0 0 10px;
-  padding: 12px 14px 4px;
-  background: var(--branco);
-  border: 1px solid var(--tinta);
-  border-left-width: 4px;
-}
-
-.previa-maria-rotulo {
-  margin-bottom: 4px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--tinta-3);
-}
-
-.previa-maria blockquote {
-  margin: 0 0 8px;
-}
-
-.resposta-rodape {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 16px;
-}
 
 .origem {
   display: inline-flex;
@@ -2540,20 +2043,6 @@ p.email-corpo {
   margin: 0;
   font-size: 0.8125rem;
   color: var(--tinta-3);
-}
-
-.origem-marca {
-  flex: none;
-  width: 8px;
-  height: 8px;
-}
-
-.origem-gravada .origem-marca {
-  border: 2px solid var(--ambar);
-}
-
-.origem-viva .origem-marca {
-  background: var(--azul);
 }
 
 /* Confirmação curta depois de uma ação que avança a história. */
@@ -2595,6 +2084,576 @@ p.email-corpo {
 }
 
 /* ---------------------------------------------------------------- */
+/* Painel do João: quem é, próximo foco, dois projetos, dois indicadores */
+/* ---------------------------------------------------------------- */
+
+.joao-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: stretch;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.joao-quem h2 {
+  font-size: 1.5rem;
+  margin-bottom: 0;
+}
+
+.joao-cargo {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.joao-responsabilidades {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--tinta-2);
+}
+
+.joao-responsabilidades span {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.joao-foco {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 8px 14px;
+  background: var(--branco);
+  border: 1px solid var(--tinta);
+  border-left: 4px solid var(--vermelho);
+}
+
+.painel .joao-foco h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--vermelho-escuro);
+}
+
+.joao-foco p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.painel-joao .grade-2 {
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.cartao-projeto {
+  padding: 10px 16px 8px;
+}
+
+.projeto-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 6px;
+}
+
+.painel .projeto-topo h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.projeto-topo .cartao-situacao {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.cartao-projeto .etapas-marcas {
+  margin-bottom: 6px;
+}
+
+.projeto-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 20px;
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}
+
+.projeto-numeros strong {
+  font-size: 1rem;
+  color: var(--tinta);
+}
+
+.projeto-vazio {
+  color: var(--tinta-3);
+}
+
+.projeto-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 16px;
+  min-height: 32px;
+  margin-top: auto;
+  font-size: 0.875rem;
+}
+
+.proximos summary {
+  min-height: 32px;
+  padding: 5px 0;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--tinta-2);
+}
+
+.proximos[open] {
+  flex-basis: 100%;
+  order: 2;
+}
+
+.proximos .cartao-lista {
+  margin: 2px 0 6px;
+}
+
+.projeto-rodape .fonte {
+  margin-left: auto;
+}
+
+.painel-joao .indicador {
+  padding: 12px 16px 10px;
+}
+
+.painel-joao .indicador > h3 {
+  margin-bottom: 2px;
+  font-size: 1.125rem;
+}
+
+.painel-joao .indicador-definicao {
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.painel-joao .indicador-valor strong {
+  font-size: 2.25rem;
+}
+
+.painel-joao .indicador-espera strong {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.indicador-espera span {
+  color: var(--tinta-3);
+}
+
+/* ---------------------------------------------------------------- */
+/* Equipe em quatro categorias (Maria e liderança)                   */
+/* ---------------------------------------------------------------- */
+
+.categorias {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  background: var(--branco);
+  border: 1px solid var(--tinta);
+}
+
+.categoria {
+  margin: 0;
+  padding: 12px 14px 10px;
+  border-right: 1px solid var(--linha);
+}
+
+.categoria:last-child {
+  border-right: 0;
+}
+
+.categoria p {
+  margin: 0;
+}
+
+.categoria-numero {
+  font-family: var(--titulo);
+  font-size: 2rem;
+  line-height: 1.05;
+}
+
+.categoria-rotulo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.categoria-detalhe {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--tinta-2);
+}
+
+.categoria-prontos {
+  border-top: 3px solid var(--verde);
+}
+
+.categoria-intervencao {
+  border-top: 3px solid var(--vermelho);
+}
+
+.categoria-acompanhamento {
+  border-top: 3px solid var(--ambar);
+}
+
+.categoria-sem_intervencao {
+  border-top: 3px solid var(--linha-forte);
+}
+
+.com-relatorio .categorias {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.com-relatorio .categoria:nth-child(2n) {
+  border-right: 0;
+}
+
+.com-relatorio .categoria:nth-child(n + 3) {
+  border-bottom: 0;
+}
+
+.com-relatorio .categoria {
+  border-bottom: 1px solid var(--linha);
+}
+
+/* Rótulo, não link: a gestão nunca abre o arquivo que o colaborador apresentou. */
+.registro-rotulo {
+  display: inline-block;
+  margin: 2px 0 6px;
+  padding: 1px 8px;
+  border: 1px dashed var(--linha-forte);
+  font-size: 0.8125rem;
+  color: var(--tinta-2);
+}
+
+.posicao {
+  margin: 0 0 12px;
+  font-size: 0.9375rem;
+}
+
+.referencia {
+  margin-bottom: 16px;
+}
+
+.referencia h5 {
+  margin-bottom: 2px;
+  font-size: 1rem;
+}
+
+.referencia-resultado,
+.referencia-observado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+}
+
+.referencia-observado {
+  display: block;
+  margin-top: 8px;
+}
+
+.referencia-resultado > span:first-child,
+.referencia-observado > span:first-child {
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- */
+/* Visão da liderança: retrato da equipe e impacto esperado          */
+/* ---------------------------------------------------------------- */
+
+.retrato {
+  margin-bottom: 24px;
+}
+
+.progresso-linha {
+  max-width: 86ch;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--branco);
+  border: 1px solid var(--linha-forte);
+  border-left: 4px solid var(--verde);
+  font-size: 0.9375rem;
+}
+
+.impacto h3 {
+  margin-bottom: 10px;
+}
+
+.impacto-cartoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.impacto-cartoes li {
+  margin: 0;
+  padding: 14px 16px 6px;
+  background: var(--branco);
+  border: 1px solid var(--linha-forte);
+  border-top: 3px solid var(--tinta);
+}
+
+.impacto-cartoes h4 {
+  margin-bottom: 4px;
+  font-size: 1rem;
+}
+
+/* ---------------------------------------------------------------- */
+/* Evento 2: anexo de WhatsApp e visualizador da imagem              */
+/* ---------------------------------------------------------------- */
+
+.compositor {
+  padding: 12px 14px 4px;
+  background: var(--branco);
+}
+
+.compositor-anexo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+}
+
+.compositor-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.compositor-campo {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 1px solid var(--linha-forte);
+  background: var(--papel);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--tinta-3);
+}
+
+.clipe {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+
+.captura {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--linha-forte);
+  background: var(--branco);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: zoom-in;
+}
+
+.captura:hover {
+  border-color: var(--tinta);
+}
+
+.captura img {
+  display: block;
+  width: 112px;
+  height: auto;
+}
+
+.captura-mensagem {
+  margin: 2px 0 8px;
+}
+
+.captura-mensagem img {
+  width: 220px;
+}
+
+.captura-legenda {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.captura-nome {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.captura-acao {
+  color: var(--azul);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.visualizador {
+  width: min(92vw, 760px);
+  max-width: none;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.visualizador::backdrop {
+  background: rgba(20, 20, 18, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.visualizador-dentro {
+  margin: 0;
+  background: #0b141a;
+  border: 1px solid var(--tinta);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+}
+
+.visualizador-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 4px 14px;
+  background: var(--branco);
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.visualizador-fechar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.visualizador-fechar:hover {
+  background: var(--papel);
+}
+
+.visualizador-dentro img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(92vh - 54px);
+  object-fit: contain;
+}
+
+/* ---------------------------------------------------------------- */
+/* Evento 4: revisão do e-mail                                       */
+/* ---------------------------------------------------------------- */
+
+/* Texto retirado: vermelho e riscado. Texto incluído: fundo verde-claro. */
+.diff ins,
+.legenda-diff ins {
+  padding: 1px 2px;
+  background: #d5f2df;
+  color: var(--tinta);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.diff del,
+.legenda-diff del {
+  padding: 1px 2px;
+  background: none;
+  color: #b3172b;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.sugestao-original {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--erro);
+}
+
+.sugestao-original h4 {
+  margin-bottom: 2px;
+}
+
+.sugestao-original .texto-original {
+  margin-bottom: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.falha h3 {
+  margin-bottom: 6px;
+  font-size: 1.125rem;
+}
+
+.pontos-do-email {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linha);
+}
+
+.pontos-do-email li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linha);
+}
+
+.email-corpo p {
+  white-space: pre-line;
+}
+
+.conversa-email .email-resposta {
+  margin-left: 20px;
+  border-left: 3px solid var(--tinta);
+}
+
+/* ---------------------------------------------------------------- */
 /* Telas menores                                                     */
 /* ---------------------------------------------------------------- */
 
@@ -2626,8 +2685,7 @@ p.email-corpo {
 }
 
 @media (max-width: 860px) {
-  .relatorio-linha,
-.editor-colunas,
+  .editor-colunas,
 .roteiro-corpo {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2644,10 +2702,6 @@ p.email-corpo {
 
   .roteiro-navegacao {
     justify-content: flex-start;
-  }
-
-  .entradas > div {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .slack {
@@ -2783,8 +2837,7 @@ p.email-corpo {
 
   .kpi,
   .relatorio,
-  .decisao,
-  .piloto {
+  .decisao {
     padding-left: 16px;
     padding-right: 16px;
   }
@@ -2858,20 +2911,10 @@ p.email-corpo {
   .com-relatorio .membro {
     grid-template-columns: 170px minmax(0, 1fr) minmax(0, 220px) auto;
   }
-
-  .lideranca-sinais {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .lideranca-sinais li {
-    border-bottom: 1px solid var(--linha);
-  }
 }
 
 @media (max-width: 1000px) {
-  .grade-3,
-  .grade-2,
-  .piloto-objetivos {
+  .grade-2 {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2912,10 +2955,6 @@ p.email-corpo {
   .com-relatorio .membro {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .recomendacao-colunas {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 700px) {
@@ -2924,29 +2963,12 @@ p.email-corpo {
     padding-right: 16px;
   }
 
-  .lideranca-sinais {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lideranca-sinais li {
-    border-right: 0;
-  }
-
-  .sinal-rotulo {
-    min-height: 0;
-  }
-
   .perspectiva-opcao {
     flex: 1 1 auto;
   }
 
   .trilho-item {
     padding-top: 14px;
-  }
-
-  .gargalo {
-    padding-left: 16px;
-    padding-right: 16px;
   }
 }
 
@@ -2988,5 +3010,70 @@ p.email-corpo {
 
   .membro-demais .membro-situacao {
     grid-column: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* Telas menores: painel do João, categorias, impacto e anexo        */
+/* ---------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .joao-topo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .categorias,
+  .com-relatorio .categorias {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .categoria {
+    border-bottom: 1px solid var(--linha);
+  }
+
+  .categoria:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .categoria:nth-child(n + 3) {
+    border-bottom: 0;
+  }
+
+  .impacto-cartoes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .joao-foco {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .joao-foco .botao {
+    justify-self: start;
+    margin-top: 6px;
+  }
+
+  .compositor-linha {
+    flex-wrap: wrap;
+  }
+
+  .compositor-campo {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .compositor-linha .botao {
+    flex: 1 1 auto;
+  }
+
+  .captura-mensagem img {
+    width: 150px;
+  }
+
+  .conversa-email .email-resposta {
+    margin-left: 8px;
   }
 }

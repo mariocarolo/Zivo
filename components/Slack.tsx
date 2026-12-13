@@ -1,21 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { dataLongaMaiuscula } from "@/lib/datas";
-import { LIMITE_DA_DECISAO, efeitosDaDecisao } from "@/lib/delegacao";
-import { DICA_NA_CONVERSA, dicas } from "@/lib/dicas";
-import { ROTULO_CATEGORIA, equipe, type Categoria } from "@/lib/equipe";
-import { ROTULO_DO_REGISTRO, fatosClienteA, orientacao, resumoParaMaria } from "@/lib/fatos";
-import { EMPRESA, SUGESTAO_CLIENTE_B } from "@/lib/records";
-import { PASSOS, PASSO_CLIENTE_B, leituraCasoA, podeAnexar, podeEscrever, rascunhoInicial, type Sessao } from "@/lib/sessao";
-import { CONVERSA, PERGUNTA_CLIENTE_A, QUINZENA_ABERTA, SEM_RELACAO_COM_EMAIL, TESTE_CONTINUA, emailAoBruno, feedbackClienteA, resumoDaDecisao } from "@/lib/textos";
+import { LIMITE_PARA_JOAO, efeitosDaDecisao, recomendacao } from "@/lib/delegacao";
+import { dicas } from "@/lib/dicas";
+import { CATEGORIAS, ROTULO_CATEGORIA, equipe } from "@/lib/equipe";
+import { AGENTE, EMPRESA, ROTULO_DO_REGISTRO, SUGESTAO_CLIENTE_B } from "@/lib/records";
+import { PASSOS, PASSO_CLIENTE_B, podeEscrever, refazerEmail, registroEnviado, type Sessao } from "@/lib/sessao";
+import { CONVERSA, LEITURA_LOCAL, PERGUNTA_CLIENTE_A, QUINZENA_ABERTA, RESPOSTA_CLIENTE_A, RESUMO_CLIENTE_A, SEM_RELACAO_COM_EMAIL, feedbackDoEnvio } from "@/lib/textos";
 import { Fonte } from "./base";
 import { useApp } from "./contexto";
 import { EditorEmail } from "./EditorEmail";
-import { AnexarEvidencia, AnexoDoJoao, RespostaDoAgente } from "./Evidencia";
-
-/** Nome do agente no Slack: é o aplicativo da Zivo instalado no espaço de trabalho da Z Software. */
-const AGENTE = "Zivo";
+import { Captura, CompositorRegistro } from "./Registro";
 
 function Mensagem({ de, quando, children }: { de: "agente" | "joao" | "maria"; quando: string; children: ReactNode }) {
   const nome = de === "agente" ? AGENTE : de === "joao" ? "João" : "Maria";
@@ -45,12 +41,16 @@ function Dia({ data }: { data: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Conversa do João: cada evento mostra só as mensagens dele           */
+/* Conversa do João: cada evento mostra só o que já aconteceu          */
 /* ------------------------------------------------------------------ */
 
-/** Evento 2: a pergunta do agente, o registro que o João anexa e a conclusão. */
+/**
+ * Cliente A: a pergunta do People OS, o arquivo que o João envia e a resposta.
+ * A resposta é texto fixo: não há leitura de imagem nem chamada de IA aqui.
+ */
 function ConversaClienteA({ s }: { s: Sessao }) {
   const { abrirFonte } = useApp();
+  const enviado = registroEnviado(s);
   return (
     <>
       <Dia data="2026-09-03" />
@@ -66,58 +66,59 @@ function ConversaClienteA({ s }: { s: Sessao }) {
           <button type="button" className="botao" onClick={() => abrirFonte("emails-cliente-a")}>
             Ver os 3 e-mails
           </button>
-          <Fonte id="cronograma-a" />
         </div>
       </Mensagem>
 
-      {s.evidencias.map((e, i) => (
-        <div key={e.id} className="troca">
-          <Mensagem de="joao" quando="agora">
-            <AnexoDoJoao e={e} />
+      {enviado && (
+        <>
+          <Mensagem de="joao" quando="09h14">
+            <p>Avisei o André por WhatsApp na terça, 25/Ago. Segue a captura da mensagem.</p>
+            <Captura onde="mensagem" />
+            <p className="nota">Este arquivo fica só nesta conversa. A Maria não tem acesso a ele.</p>
           </Mensagem>
-          <Mensagem de="agente" quando="agora">
-            <RespostaDoAgente e={e} ultima={i === s.evidencias.length - 1} />
+          <Mensagem de="agente" quando="09h15">
+            <p>{RESPOSTA_CLIENTE_A.analise}</p>
+            <p>
+              <strong>{RESPOSTA_CLIENTE_A.dicaRotulo}</strong> {RESPOSTA_CLIENTE_A.dica}
+            </p>
           </Mensagem>
-        </div>
-      ))}
-
-      {podeAnexar(s) && (
-        <div className="compositor">
-          <AnexarEvidencia />
-        </div>
+        </>
       )}
+
+      {s.passo === 1 && <CompositorRegistro />}
     </>
   );
 }
 
-/** Evento 3: uma única mensagem, no fechamento da quinzena. */
+/** Evento 3: a conversa do dia anterior e um aviso curto no fechamento da quinzena. */
 function ConversaFechamento({ s }: { s: Sessao }) {
-  const f = fatosClienteA(s);
-  const fb = feedbackClienteA(leituraCasoA(s));
   return (
     <>
+      <ConversaClienteA s={s} />
       <Dia data="2026-09-04" />
       <Mensagem de="agente" quando="17h30">
-        <p>João, a quinzena fechou hoje. Sobre o teste do Cliente A, ficou registrado:</p>
-        <blockquote>
-          <strong>{fb.titulo}</strong> {fb.texto} {TESTE_CONTINUA}
-        </blockquote>
-        <p>A Maria recebeu este resumo:</p>
-        <blockquote>{resumoParaMaria(f)}</blockquote>
-        <p className="conversa-dica">
-          <strong>Dica:</strong> {DICA_NA_CONVERSA[orientacao(f)]}
-        </p>
+        <p>João, a quinzena fechou hoje. A Maria recebeu este resumo sobre o Cliente A:</p>
+        <blockquote>{RESUMO_CLIENTE_A}</blockquote>
+        <p className="nota">Ela não recebe a captura nem o texto da sua conversa com o André.</p>
       </Mensagem>
     </>
   );
 }
 
-/** Evento 4: o prazo do Cliente B, a sugestão de e-mail e, depois do envio, o que ficou registrado. */
+/** Evento 4: a sugestão de e-mail e, depois do envio, a cópia do que foi enviado e o que ele comunicou. */
 function ConversaClienteB({ s }: { s: Sessao }) {
   const { abrirEditor, abrirFonte, mudar } = useApp();
   const env = s.rascunho.enviado;
-  const intocado = s.rascunho.salvo === null && s.rascunho.corpo.trim() === SUGESTAO_CLIENTE_B;
+  const intocado = s.rascunho.corpo === SUGESTAO_CLIENTE_B;
   const dica = dicas(s).prazos;
+  const alvo = useRef<HTMLDivElement>(null);
+  const em = env?.em;
+
+  // Logo depois do envio, a tela mostra a cópia do e-mail enviado.
+  useEffect(() => {
+    if (em && Date.now() - em < 3000) alvo.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [em]);
+
   return (
     <>
       <Dia data="2026-09-14" />
@@ -135,26 +136,29 @@ function ConversaClienteB({ s }: { s: Sessao }) {
       </Mensagem>
       {env && (
         <>
-          <Mensagem de="joao" quando="10h20">
-            <p>E-mail enviado ao Bruno (envio simulado).</p>
-            <div className="enviado">
-              <p className="enviado-assunto">{env.assunto}</p>
-              <p className="enviado-corpo">{env.corpo}</p>
-            </div>
-            <button type="button" className="link" onClick={() => abrirFonte("email-cliente-b-enviado")}>
-              Abrir o e-mail enviado
-            </button>
-          </Mensagem>
-          <Mensagem de="agente" quando="10h21">
-            <p>
-              {CONVERSA.clienteB.enviado} {emailAoBruno(s, "joao")}
-            </p>
-            {dica && (
-              <p className="conversa-dica">
-                <strong>Dica:</strong> {dica.texto}
-              </p>
-            )}
-          </Mensagem>
+          <div ref={alvo} className="troca">
+            <Mensagem de="joao" quando="10h20">
+              <p>E-mail enviado ao Bruno (envio simulado).</p>
+              <div className="enviado" aria-label="Cópia do e-mail enviado, somente leitura">
+                <p className="enviado-assunto">{env.assunto}</p>
+                <p className="enviado-corpo">{env.corpo}</p>
+              </div>
+            </Mensagem>
+            <Mensagem de="agente" quando="10h21">
+              <p>{feedbackDoEnvio(env)}</p>
+              {env.avaliacao.fonte === "local" && <p className="nota">{LEITURA_LOCAL}</p>}
+              {dica && (
+                <p>
+                  <strong>Dica:</strong> {dica}
+                </p>
+              )}
+              <div className="linha-botoes">
+                <button type="button" className="botao" onClick={() => abrirFonte("email-cliente-b-enviado")}>
+                  Abrir o e-mail enviado
+                </button>
+              </div>
+            </Mensagem>
+          </div>
           <Dia data="2026-09-21" />
           <Mensagem de="agente" quando="16h10">
             <p>{CONVERSA.clienteB.resultado}</p>
@@ -164,11 +168,11 @@ function ConversaClienteB({ s }: { s: Sessao }) {
                 type="button"
                 className="link"
                 onClick={() => {
-                  mudar((x) => ({ ...x, rascunho: rascunhoInicial() }));
+                  mudar(refazerEmail);
                   abrirEditor(true);
                 }}
               >
-                Refazer o e-mail (apaga este envio)
+                Refazer o e-mail (apaga este envio{s.decisao ? " e a decisão registrada pela Maria" : ""})
               </button>
             )}
           </Mensagem>
@@ -178,20 +182,19 @@ function ConversaClienteB({ s }: { s: Sessao }) {
   );
 }
 
-/** Evento 5: a primeira medição e a iniciativa que o João já havia tomado. */
+/** Evento 5: a primeira medição e a iniciativa que o João já havia tomado. Uma única ação de evidência. */
 function ConversaAdocao() {
   const { abrirFonte } = useApp();
   return (
     <>
       <Dia data="2026-10-16" />
       <Mensagem de="agente" quando="17h05">
-        <p>{CONVERSA.adocao}</p>
+        {CONVERSA.adocao.map((p) => (
+          <p key={p}>{p}</p>
+        ))}
         <div className="linha-botoes">
           <button type="button" className="botao" onClick={() => abrirFonte("emails-adocao")}>
             Ver o e-mail e a resposta do Bruno
-          </button>
-          <button type="button" className="botao" onClick={() => abrirFonte("uso-cliente-b")}>
-            Ver os dados de utilização
           </button>
         </div>
       </Mensagem>
@@ -201,7 +204,6 @@ function ConversaAdocao() {
 
 /** Eventos 6 e 7: a segunda medição e, se houver, a decisão da Maria. */
 function ConversaSegundaMedicao({ s }: { s: Sessao }) {
-  const { abrirFonte } = useApp();
   const efeito = efeitosDaDecisao(s);
   return (
     <>
@@ -209,15 +211,13 @@ function ConversaSegundaMedicao({ s }: { s: Sessao }) {
       <Mensagem de="agente" quando="17h05">
         <p>{CONVERSA.segundaMedicao}</p>
         <div className="linha-botoes">
-          <button type="button" className="botao" onClick={() => abrirFonte("uso-cliente-b")}>
-            Ver as duas medições
-          </button>
+          <Fonte id="uso-cliente-b" rotulo="Ver as duas medições" />
         </div>
       </Mensagem>
       {efeito && (
         <Mensagem de="agente" quando="18h40">
-          <p>A Maria registrou uma decisão. {efeito.paraJoao}</p>
-          <p className="nota">{LIMITE_DA_DECISAO}</p>
+          <p>{efeito.paraJoao}</p>
+          <p className="nota">{LIMITE_PARA_JOAO}</p>
         </Mensagem>
       )}
     </>
@@ -228,7 +228,7 @@ function ConversaJoao() {
   const { s } = useApp();
   switch (PASSOS[s.passo].id) {
     case "inicio":
-      return <p className="nota slack-nota">Nenhuma mensagem do agente até aqui. Ele só escreve ao João quando há algo específico e útil para dizer.</p>;
+      return <p className="nota slack-nota">Nenhuma mensagem do {AGENTE} até aqui. Ele só escreve ao João quando há algo específico e útil para dizer.</p>;
     case "clienteA":
       return <ConversaClienteA s={s} />;
     case "equipe":
@@ -250,23 +250,25 @@ function ConversaMaria() {
   const { s, ir, verRelatorio } = useApp();
   const v = equipe(s);
   if (v.quinzenaAberta) return <p className="nota slack-nota">{QUINZENA_ABERTA}</p>;
-  const decisao = resumoDaDecisao(s);
-  const partes = (["decisao", "acompanhamento", "sem_intervencao"] as Categoria[])
-    .filter((c) => v.totais[c] > 0)
-    .map((c) => `${v.totais[c]} ${v.totais[c] === 1 ? ROTULO_CATEGORIA[c].um : ROTULO_CATEGORIA[c].varios}`);
-  const usaRegistro = fatosClienteA(s).origemDoRegistro !== null && s.passo < PASSO_CLIENTE_B;
+  const j = v.joao;
+  const r = j.decisaoPendente ? recomendacao(s) : null;
   return (
     <>
       <Dia data={v.ate} />
       <Mensagem de="agente" quando="17h30">
+        <p>Maria, o resumo da sua equipe de {v.pessoas} colaboradores:</p>
+        <ul>
+          {CATEGORIAS.map((c) => (
+            <li key={c}>
+              {ROTULO_CATEGORIA[c]}: {v.totais[c]}
+            </li>
+          ))}
+        </ul>
         <p>
-          Maria, o resumo da sua equipe de {v.pessoas} colaboradores: {partes.join(" e ")}.
+          <strong>João:</strong> {j.situacao} {j.acao}
         </p>
-        <p>
-          <strong>João:</strong> {v.joao.situacao} {v.joao.categoria !== "sem_intervencao" && <>Ação: {v.joao.acao.charAt(0).toLowerCase() + v.joao.acao.slice(1)}.</>}
-        </p>
-        {usaRegistro && <p className="nota">{ROTULO_DO_REGISTRO}</p>}
-        {decisao && !v.joao.situacao.startsWith(decisao.slice(0, 20)) && <p>{decisao}</p>}
+        {j.usaRegistro && <p className="nota">{ROTULO_DO_REGISTRO}</p>}
+        {r && <p>{r.texto}</p>}
         <div className="linha-botoes">
           <button
             type="button"
@@ -297,14 +299,16 @@ export function Slack() {
           <span className="slack-canal-marca" aria-hidden="true" />
           {AGENTE}
         </p>
-        <p className="slack-aviso">Simulação. Nenhuma mensagem sai deste navegador.</p>
+        <p className="slack-aviso">Simulação. Nenhuma mensagem real é enviada.</p>
       </aside>
-      <section className="slack-conversa" aria-label={`Conversa privada de ${joao ? "João" : "Maria"} com o agente ${AGENTE}`}>
+      <section className="slack-conversa" aria-label={`Conversa privada de ${joao ? "João" : "Maria"} com o ${AGENTE}`}>
         <header className="slack-topo">
           <h2>
             {AGENTE} <span className="msg-app">APP</span>
           </h2>
-          <p>Conversa privada {joao ? "do João" : "da Maria"} com o agente</p>
+          <p>
+            Conversa privada {joao ? "do João" : "da Maria"} com o {AGENTE}
+          </p>
         </header>
         {noEditor ? (
           <EditorEmail />

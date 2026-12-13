@@ -40,6 +40,19 @@ export function Intro() {
           </ul>
         </section>
 
+        <section className="intro-secao" aria-labelledby="intro-proposta">
+          <h2 id="intro-proposta">Nossa proposta</h2>
+          <p>Substituir o ciclo semestral de avaliação por um acompanhamento contínuo de desempenho, baseado em situações reais do trabalho.</p>
+          <p>
+            A IA identifica oportunidades de desenvolvimento, oferece orientações e acompanha sua aplicação. Além dos resultados quantitativos, considera o contexto e os
+            comportamentos demonstrados pelos colaboradores.
+          </p>
+          <p>
+            Os gestores concentram sua atenção nas decisões que exigem julgamento humano. Promoções e remuneração permanecem em processos formais, sustentados pelas
+            evidências acumuladas ao longo do tempo.
+          </p>
+        </section>
+
         <section className="intro-secao" aria-labelledby="intro-demo">
           <h2 id="intro-demo">Demo</h2>
           <p>Vamos acompanhar algumas semanas de trabalho de João para entender como essa experiência poderia ser diferente com a Zivo.</p>
@@ -61,7 +74,7 @@ export function Intro() {
               {PESSOAS.joao.cargo} da {EMPRESA}
             </span>
           </p>
-          <p>Implanta o sistema de gestão de compras em dois clientes: o Cliente A e o Cliente B.</p>
+          <p>Executa e acompanha as etapas da implantação do sistema de compras em dois clientes: o Cliente A e o Cliente B.</p>
         </li>
         <li>
           <span className="intro-avatar intro-avatar-maria" aria-hidden="true">
@@ -74,7 +87,7 @@ export function Intro() {
             </span>
           </p>
           <p>
-            Lidera uma equipe de {PESSOAS.maria.diretos} pessoas, incluindo o João. Hoje, acompanha de perto o planejamento das implantações que ele conduz.
+            Lidera uma equipe de {PESSOAS.maria.diretos} pessoas, incluindo o João. Hoje, planeja as implantações e combina os cronogramas com os clientes.
           </p>
         </li>
       </ul>

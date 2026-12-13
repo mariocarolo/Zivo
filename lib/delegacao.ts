@@ -1,153 +1,164 @@
 /**
- * Recomendação de autonomia para a Maria. Regra em código, sem IA.
+ * Nível de atuação do João na próxima implantação: recomendação e efeitos da decisão.
+ * Regra em código, sem IA. O modelo não atribui nível a ninguém.
  *
- * A pergunta é uma só: quanta autonomia o João deve ter na próxima implantação?
- * A recomendação considera o histórico dos dois projetos: os prazos cumpridos, a
- * qualidade do que ele comunicou ao cliente e a iniciativa na adoção. Um único
- * e-mail não define a avaliação, e usar o agente para escrever não muda nada:
- * o que conta é o conteúdo do que foi enviado. A decisão é da Maria.
+ * A recomendação considera o que já aconteceu: as etapas no prazo, o que o e-mail
+ * de fato enviado ao Cliente B comunicou e a iniciativa no treinamento. Os
+ * indicadores informam a decisão; não mudam o cargo nem definem a prontidão
+ * sozinhos. A Maria sempre tem as três opções e a palavra final.
  */
 
-import { fatosClienteA } from "./fatos";
-import { adocao, prazos } from "./kpi";
-import { ACOMPANHAMENTO_ATUAL, META_ADOCAO, type FonteId } from "./records";
-import { decisaoVigente, situacaoClienteB, type NivelAutonomia, type Sessao, type SituacaoClienteB } from "./sessao";
 import { pct } from "./datas";
+import { COM_APOIO, ausentes, classificar, pontos, pontosNegados, presentes, type Aplicacao } from "./email";
+import { adocao, prazos } from "./kpi";
+import { ACOMPANHAMENTO_ATUAL, KPIS, META_ADOCAO, NIVEL_ROTULO, PESSOAS, type FonteId } from "./records";
+import { decisaoVigente, envio, type Envio, type NivelAtuacao, type Sessao } from "./sessao";
 
-export const NIVEIS: Record<NivelAutonomia, { curto: string; recomendacao: string; detalhe: string; paraJoao: string; acompanhamento: string }> = {
-  pontual: {
-    curto: "João conduz a próxima implantação com acompanhamento pontual",
-    recomendacao: "Ampliar a autonomia do João na próxima implantação, com acompanhamento pontual da Maria.",
-    detalhe: "João planeja e conduz a implantação. Você acompanha em dois pontos combinados: depois do cronograma aceito pelo cliente e depois do início do uso.",
-    paraJoao:
-      "Você conduz a próxima implantação, do planejamento ao início do uso. A Maria acompanha com você em dois pontos combinados: depois do cronograma aceito pelo cliente e depois do início do uso.",
-    acompanhamento: "Conversar com o João depois do cronograma aceito pelo cliente e depois do início do uso.",
+export const TITULO_DA_DECISAO = "Nível de atuação na próxima implantação";
+
+/** As três opções da Maria, com o texto exato de cada uma. */
+export const NIVEIS: Record<NivelAtuacao, { rotulo: string; descricao: string; paraJoao: string; acompanhamento: string }> = {
+  junior: {
+    rotulo: "Júnior",
+    descricao: "Manter o nível atual de acompanhamento. Maria planeja a implantação e combina as datas com o cliente. João executa e acompanha as etapas.",
+    paraJoao: "A Maria planeja a implantação e combina as datas com o cliente. Você executa e acompanha as etapas, como hoje. O assunto volta no fechamento da próxima implantação.",
+    acompanhamento: "Planejar a próxima implantação e combinar as datas com o cliente, como hoje. Reavaliar no fechamento, com as novas evidências.",
   },
-  cronograma: {
-    curto: "João conduz a próxima implantação com revisão prévia do cronograma pela Maria",
-    recomendacao: "Ampliar a autonomia do João na próxima implantação, com revisão prévia do cronograma pela Maria.",
-    detalhe: "João planeja e conduz a implantação. Antes de o cronograma ser combinado com o cliente, você revisa as datas e as dependências.",
-    paraJoao: "Você conduz a próxima implantação. Antes de combinar o cronograma com o cliente, a Maria revisa com você as datas e as dependências.",
-    acompanhamento: "Revisar com o João as datas e as dependências do cronograma antes de ele ser combinado com o cliente.",
+  pleno: {
+    rotulo: "Pleno",
+    descricao: "João planeja e conduz a implantação. Maria revisa o cronograma antes de João confirmar as datas com o cliente.",
+    paraJoao: "Você planeja e conduz a implantação. Antes de você confirmar as datas com o cliente, a Maria revisa o cronograma com você.",
+    acompanhamento: "Revisar o cronograma com o João antes de ele confirmar as datas com o cliente.",
   },
-  conjunta: {
-    curto: "João e Maria conduzem juntos o planejamento da próxima implantação",
-    recomendacao: "João e Maria conduzem juntos o planejamento da próxima implantação.",
-    detalhe: "Vocês montam o cronograma juntos. João prepara as datas e as dependências; você participa das reuniões de planejamento com o cliente.",
-    paraJoao: "Você e a Maria conduzem juntos o planejamento da próxima implantação. A preparação das datas e das dependências fica com você.",
-    acompanhamento: "Planejar a próxima implantação com o João e observar como ele trata prazos e dependências.",
-  },
-  manter: {
-    curto: "Manter o nível atual de acompanhamento",
-    recomendacao: "Manter o nível atual de acompanhamento na próxima implantação.",
-    detalhe: "Você continua montando o cronograma com o cliente e acompanhando de perto o planejamento. João conduz a execução.",
-    paraJoao: "A Maria decidiu manter o nível atual de acompanhamento na próxima implantação. Ela conversa com você sobre o próximo passo.",
-    acompanhamento: "",
+  senior: {
+    rotulo: "Sênior",
+    descricao: "João conduz a implantação com acompanhamento pontual da Maria.",
+    paraJoao: "Você conduz a implantação, do planejamento ao início do uso, com acompanhamento pontual da Maria.",
+    acompanhamento: "Acompanhar pontualmente a implantação conduzida pelo João.",
   },
 };
 
-export const ORDEM_NIVEIS: NivelAutonomia[] = ["pontual", "cronograma", "conjunta", "manter"];
+export const ORDEM_NIVEIS: NivelAtuacao[] = ["junior", "pleno", "senior"];
+
+/** O cargo não muda em nenhum caso. */
+export const LIMITE_DA_DECISAO = `O cargo do João continua sendo ${PESSOAS.joao.cargo}. É uma atribuição de desenvolvimento para uma implantação. Promoção e remuneração seguem o processo formal.`;
+export const LIMITE_PARA_JOAO = `Seu cargo continua sendo ${PESSOAS.joao.cargo}. É uma atribuição de desenvolvimento para uma implantação. Promoção e remuneração seguem o processo formal.`;
+
+export const NIVEL_ATUAL = ACOMPANHAMENTO_ATUAL;
+
+/* ------------------------------------------------------------------ */
+/* O que o e-mail enviado mostrou, em uma frase                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * "No Cliente B, ..." para o resumo da gestão. Só credita o que está no texto enviado.
+ * `comSujeito` nomeia o João, para a frase funcionar sozinha, fora de um parágrafo sobre ele.
+ */
+export function aplicacaoNoClienteB(e: Envio, comSujeito = false): string {
+  const a = e.avaliacao;
+  const sit = classificar(a);
+  const local = a.fonte === "local";
+  const j = comSujeito ? "João " : "";
+  if (sit === "completa") {
+    const apoio = COM_APOIO[e.origem];
+    if (e.origem === "sugestao" || e.origem === "revisao") return `No Cliente B, ${j}aplicou ${apoio} o que aprendeu no Cliente A.`;
+    return `No Cliente B, ${j}aplicou o que aprendeu no Cliente A${apoio ? `, ${apoio}` : ""}.`;
+  }
+  if (sit === "parcial") {
+    const faltam = ausentes(a);
+    const inicio = `No Cliente B, ${j}aplicou em parte o que aprendeu no Cliente A:`;
+    if (!faltam.length) return `${inicio} o e-mail informou os três pontos, mas trouxe uma informação que não consta do cronograma.`;
+    return local
+      ? `${inicio} o e-mail informou ${pontos(presentes(a))}; não foi possível confirmar ${pontosNegados(faltam)}.`
+      : `${inicio} o e-mail informou ${pontos(presentes(a))}, mas não ${pontosNegados(faltam)}.`;
+  }
+  const inicio = `No Cliente B, a aplicação do que ${j}aprendeu no Cliente A não ficou demonstrada:`;
+  if (a.prazo === "incorreto") return `${inicio} o e-mail informou um prazo diferente do cronograma.`;
+  return local ? `${inicio} não foi possível confirmar no e-mail ${pontosNegados(ausentes(a))}.` : `${inicio} o e-mail não informou ${pontosNegados(ausentes(a))}.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Recomendação                                                        */
+/* ------------------------------------------------------------------ */
 
 export interface Recomendacao {
-  /** Como o e-mail enviado ao Cliente B foi avaliado, só pelo conteúdo. */
-  situacao: SituacaoClienteB;
-  nivel: NivelAutonomia;
-  texto: string;
+  aplicacao: Aplicacao;
+  nivel: NivelAtuacao;
+  /** O parágrafo de situação: quatro frases, cada uma com a sua evidência. */
   porQue: { texto: string; fontes: FonteId[] }[];
-  atencao: string[];
-  /** Se a Maria mantiver o nível atual: quando e com base em quê o assunto volta. */
-  seManter: string;
+  /** Por que um nível intermediário, quando a pontualidade já alcança a referência de Sênior. */
+  ressalva: string | null;
+  texto: string;
 }
 
-const NIVEL_POR_SITUACAO: Record<SituacaoClienteB, NivelAutonomia> = {
-  aplicado: "pontual",
-  parcial: "cronograma",
-  oportunidade: "conjunta",
-  sem_envio: "manter",
-  pendente: "manter",
+const NIVEL_POR_APLICACAO: Record<Aplicacao, NivelAtuacao> = { completa: "pleno", parcial: "pleno", nao_demonstrada: "junior" };
+
+const TEXTO: Record<Aplicacao, string> = {
+  completa:
+    "Recomendo que João planeje e conduza a próxima implantação, com revisão do cronograma pela Maria antes de confirmar as datas com o cliente. Essa experiência permitirá observar como ele atua com mais autonomia.",
+  parcial:
+    "Recomendo que João planeje e conduza a próxima implantação, com revisão do cronograma pela Maria antes de confirmar as datas com o cliente. Nessa revisão, vale conferir como ele comunica ao cliente o que depende de cada prazo.",
+  nao_demonstrada:
+    "Recomendo manter o nível atual de acompanhamento na próxima implantação. A iniciativa no treinamento é um bom sinal. Falta observar João antecipando a um cliente o prazo, o que depende dele e o impacto de um atraso.",
 };
 
-/** O que o e-mail enviado comunicou, descrito pelo conteúdo. */
-function comunicacao(s: Sessao, sit: SituacaoClienteB): string {
-  const f = s.rascunho.enviado?.fatos;
-  if (!f) return "Não há e-mail do João ao cliente sobre a planilha do Cliente B. A comunicação de prazos e dependências não pôde ser observada.";
-  if (sit === "aplicado") return "Comunicou corretamente o prazo e as dependências do projeto, aplicando o aprendizado do Cliente A.";
-  if (sit === "parcial") {
-    const falta = f.prazo === "ausente" ? "o e-mail não dizia até quando a planilha deveria chegar" : "o e-mail não deixava claro o que o cliente deveria enviar";
-    return `Explicou ao cliente o que dependia da planilha, aplicando em parte o aprendizado do Cliente A: ${falta}.`;
-  }
-  const partes: string[] = [];
-  if (f.prazo === "incorreto") partes.push(`citou um prazo diferente do cronograma${f.data_citada ? ` (“${f.data_citada}”)` : ""}`);
-  if (f.impacto !== "presente") partes.push("não explicou o que dependia do prazo");
-  return `O e-mail enviado ao Cliente B ${partes.join(" e ")}. A planilha chegou no prazo mesmo assim; o resultado do projeto não diz nada sobre a comunicação.`;
-}
-
-export function recomendacao(s: Sessao): Recomendacao {
-  const sit = situacaoClienteB(s);
-  const f = fatosClienteA(s);
-  const nivel = NIVEL_POR_SITUACAO[sit];
-  const b = prazos("2026-10-30").porCliente.b!;
+/** Só existe quando há e-mail enviado, isto é, do Evento 4 em diante. A tela só a mostra no Evento 6. */
+export function recomendacao(s: Sessao): Recomendacao | null {
+  const e = envio(s);
+  if (!e) return null;
+  const aplicacao = classificar(e.avaliacao);
+  const nivel = NIVEL_POR_APLICACAO[aplicacao];
+  const p = prazos("2026-10-30");
   const u = adocao("2026-10-30");
   const [m1, m2] = u.estado === "medido" ? u.janelas : [];
-
-  const texto =
-    sit === "sem_envio" || sit === "pendente"
-      ? "Manter o nível atual de acompanhamento e observar a próxima comunicação de prazo do João a um cliente. As evidências sobre esse ponto ainda são insuficientes."
-      : NIVEIS[nivel].recomendacao;
-
-  const atencao = [
-    "Os resultados refletem duas implantações. A próxima experiência permitirá observar se os comportamentos se mantêm em um novo contexto.",
-    ...(sit === "oportunidade" ? ["Um único e-mail não define o desempenho do João. A recomendação considera também os resultados dos dois projetos e a iniciativa na adoção."] : []),
-    ...(f.avisoAntesDoPrazo === "sem_data" ? ["No Cliente A, o registro do aviso ao cliente não tem data comprovada."] : []),
-    ...(f.avisoAntesDoPrazo === "nao_confirmado"
-      ? ["No Cliente A, os registros não confirmam que as consequências do atraso foram comunicadas antes do prazo. Isso não permite concluir que o aviso não aconteceu."]
-      : []),
-  ];
-
-  const seManter =
-    sit === "aplicado" || sit === "parcial"
-      ? "Reavaliar no fechamento da próxima implantação do João, com base nos prazos que ele comunicar ao cliente e nos resultados do projeto."
-      : "Reavaliar depois da próxima comunicação de prazo do João a um cliente: se ela trouxer a data correta e o que depende dela, a conversa sobre autonomia volta.";
+  const prazoSenior = p.valor >= KPIS.prazos.metas.senior;
 
   return {
-    situacao: sit,
+    aplicacao,
     nivel,
-    texto,
     porQue: [
-      {
-        texto: b.num === b.den ? `Concluiu as ${b.den} etapas do Cliente B dentro do prazo.` : `Concluiu ${b.num} das ${b.den} etapas do Cliente B dentro do prazo.`,
-        fontes: ["cronograma-b"],
-      },
-      { texto: comunicacao(s, sit), fontes: s.rascunho.enviado ? ["email-cliente-b-enviado", "cronograma-b"] : ["cronograma-b"] },
-      {
-        texto: "Identificou uma possível barreira à adoção durante o treinamento presencial e tomou a iniciativa de investigá-la com o cliente.",
-        fontes: ["emails-adocao"],
-      },
-      {
-        texto: m1 && m2 ? `A utilização passou de ${pct(m1.num, m1.den)} para ${pct(m2.num, m2.den)} na medição seguinte, superando a meta de ${META_ADOCAO}%.` : "",
-        fontes: ["uso-cliente-b"],
-      },
+      { texto: `João concluiu ${p.num} das ${p.den} etapas no prazo.`, fontes: ["cronograma-a", "cronograma-b"] },
+      { texto: aplicacaoNoClienteB(e), fontes: ["email-cliente-b-enviado"] },
+      { texto: "Por iniciativa própria, investigou a ausência de algumas equipes no treinamento.", fontes: ["emails-adocao"] },
+      { texto: m1 && m2 ? `A adoção passou de ${pct(m1.num, m1.den)} para ${pct(m2.num, m2.den)}, acima da meta de ${META_ADOCAO}%.` : "", fontes: ["uso-cliente-b"] },
     ],
-    atencao,
-    seManter,
+    ressalva:
+      nivel === "pleno" && prazoSenior
+        ? `A pontualidade de ${pct(p.num, p.den)} alcança a referência de ${NIVEL_ROTULO.senior}, mas João ainda não planejou uma implantação nem combinou datas com um cliente. Por isso, a recomendação é um nível intermediário.`
+        : null,
+    texto: TEXTO[aplicacao],
   };
 }
 
-/** O que a decisão registrada muda para cada um. Só existe enquanto a decisão vale. */
-export function efeitosDaDecisao(s: Sessao): { titulo: string; paraJoao: string; acompanhamento: string } | null {
+/** O parágrafo de situação, em texto corrido (para o Slack da Maria). */
+export const resumoDaRecomendacao = (r: Recomendacao): string => r.porQue.map((x) => x.texto).filter(Boolean).join(" ");
+
+/* ------------------------------------------------------------------ */
+/* Efeitos da decisão                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface Efeitos {
+  escolha: NivelAtuacao;
+  /** "Nível de atuação na próxima implantação: Pleno." */
+  titulo: string;
+  /** O que a Maria passa a fazer. No nível Pleno, a revisão vem antes da confirmação com o cliente. */
+  acompanhamento: string;
+  /** A mensagem que o João recebe no Slack e vê no painel. */
+  paraJoao: string;
+  /** A decisão amplia a responsabilidade do João em relação a hoje? */
+  ampliacao: boolean;
+}
+
+/** O que a decisão registrada muda para cada um. Tudo o que fala da decisão, em qualquer tela, sai daqui. */
+export function efeitosDaDecisao(s: Pick<Sessao, "passo" | "decisao">): Efeitos | null {
   const d = decisaoVigente(s);
   if (!d) return null;
   const n = NIVEIS[d.escolha];
   return {
-    titulo: d.escolha === "manter" ? "Você decidiu manter o nível atual de acompanhamento." : `Decisão registrada: ${n.curto}.`,
-    paraJoao: n.paraJoao,
-    acompanhamento: d.escolha === "manter" ? recomendacao(s).seManter : n.acompanhamento,
+    escolha: d.escolha,
+    titulo: `${TITULO_DA_DECISAO}: ${n.rotulo}.`,
+    acompanhamento: n.acompanhamento,
+    paraJoao: `A Maria definiu o seu nível de atuação na próxima implantação: ${n.rotulo}${d.escolha === "junior" ? ", o nível atual" : ""}. ${n.paraJoao}`,
+    ampliacao: d.escolha !== "junior",
   };
 }
-
-export const NIVEL_ATUAL = ACOMPANHAMENTO_ATUAL;
-
-/** O mesmo ponto de partida, na voz de quem decide. */
-export const NIVEL_ATUAL_PARA_MARIA = "Hoje, você acompanha de perto o planejamento das implantações do João: é você quem monta o cronograma com o cliente, e ele conduz a execução.";
-
-export const LIMITE_DA_DECISAO = "É uma decisão de desenvolvimento, não uma promoção. Promoção e remuneração continuam no processo formal, com decisão humana.";

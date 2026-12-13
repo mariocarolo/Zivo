@@ -2,21 +2,11 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import * as z from "zod/v4";
+import { avaliarComModelo, montarRevisao, type CriteriosModelo, type RevisaoModelo } from "../email";
 import { ESFORCO, clienteIA } from "./cliente";
-import { EsquemaEvidencia, EsquemaFatos, EsquemaRevisao } from "./esquemas";
-import { sistemaEvidencia, sistemaRegistro, sistemaRevisao } from "./prompts";
-import {
-  conciliar,
-  type AnaliseEvidencia,
-  type EntradaEvidencia,
-  type FatosEmail,
-  type LeituraCasoA,
-  type RespostaEvidencia,
-  type RespostaRegistro,
-  type RespostaRevisao,
-  type RevisaoEmail,
-} from "./tipos";
-import { validarAnalise, validarRevisao } from "./validacao";
+import { EsquemaAvaliacao, EsquemaRevisao } from "./esquemas";
+import { entreMarcas, sistemaAvaliacao, sistemaRevisao } from "./prompts";
+import type { RespostaAvaliacao, RespostaRevisao } from "./tipos";
 
 /* ------------------------------ Erros ------------------------------ */
 
@@ -76,7 +66,7 @@ async function gerar<T>(
   try {
     const resposta = await client.messages.parse({
       model: modelo,
-      max_tokens: 6000,
+      max_tokens: 4000,
       system: sistema,
       messages: mensagens,
       output_config: { effort: ESFORCO, format: zodOutputFormat(esquema) },
@@ -95,7 +85,7 @@ async function gerar<T>(
   try {
     const resposta = await client.messages.create({
       model: modelo,
-      max_tokens: 6000,
+      max_tokens: 4000,
       system: `${sistema}\n\nResponda somente com um objeto JSON válido, sem texto antes ou depois, seguindo este esquema JSON:\n${JSON.stringify(z.toJSONSchema(esquema))}`,
       messages: mensagens,
     });
@@ -116,52 +106,22 @@ async function gerar<T>(
 
 /* ------------------------------ Chamadas ------------------------------ */
 
-const semEspacos = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
-
-export async function lerEvidencia(entrada: EntradaEvidencia, leitura: LeituraCasoA): Promise<RespostaEvidencia> {
-  const conteudo: Anthropic.ContentBlockParam[] =
-    entrada.tipo === "imagem"
-      ? [
-          { type: "image", source: { type: "base64", media_type: entrada.mediaType, data: entrada.base64 } },
-          { type: "text", text: "Este é o registro que o João anexou (imagem). Leia o conteúdo e responda no formato pedido." },
-        ]
-      : [
-          {
-            type: "text",
-            text: `Este é o registro que o João anexou (arquivo de texto). O conteúdo está entre as marcas <anexo>.\n\n<anexo>\n${entrada.texto}\n</anexo>\n\nLeia o conteúdo e responda no formato pedido.`,
-          },
-        ];
-  const { dados, modelo, ms } = await gerar<AnaliseEvidencia>(sistemaEvidencia(leitura), conteudo, EsquemaEvidencia);
-  const { conclusao, divergiu } = conciliar(dados);
-  const trechoConfere =
-    entrada.tipo === "texto" && dados.trecho.trim() ? semEspacos(entrada.texto).includes(semEspacos(dados.trecho)) : null;
-  // Validação em código: o texto livre do modelo não diz se a leitura muda nem atribui causa ao atraso.
-  const { analise, ajustada } = validarAnalise(dados);
-  if (ajustada) console.error("[ia] evidencia: frase retirada pela validacao");
-  return { analise, conclusao, divergiu, trechoConfere, ajustada, modelo, ms };
+/**
+ * Revisão do rascunho. O modelo devolve critérios, um texto revisado e uma explicação
+ * curta; o que chega à interface é o resultado da validação em código (lib/email.ts).
+ * Uma resposta que não passa na validação é tratada como falha, nunca como revisão.
+ */
+export async function revisarEmail(corpo: string): Promise<RespostaRevisao> {
+  const { dados, modelo, ms } = await gerar<RevisaoModelo>(sistemaRevisao(), [{ type: "text", text: `Rascunho do João, entre as marcas:\n\n${entreMarcas("rascunho", corpo)}` }], EsquemaRevisao);
+  const resultado = montarRevisao(corpo, dados);
+  if ("invalida" in resultado) {
+    throw new ErroModelo("A revisão devolvida pelo modelo não passou na conferência do protótipo.", "modelo", undefined, resultado.invalida);
+  }
+  return { ...resultado, modelo, ms };
 }
 
-export async function revisarEmail(corpo: string, leitura: LeituraCasoA): Promise<RespostaRevisao> {
-  const { dados, modelo, ms } = await gerar<RevisaoEmail>(
-    sistemaRevisao(leitura),
-    [{ type: "text", text: `Rascunho do João, entre as marcas <rascunho>:\n\n<rascunho>\n${corpo}\n</rascunho>` }],
-    EsquemaRevisao,
-  );
-  // Garantia em código: se está pronto, a proposta é o próprio texto, sem mudanças inventadas.
-  const bruta: RevisaoEmail = dados.pronto_para_enviar
-    ? { ...dados, email_proposto: corpo, mudancas: [], proposto: dados.original }
-    : { ...dados, email_proposto: dados.email_proposto.trim() || corpo };
-  // Validação em código: nenhuma frase do modelo sobre o Cliente A nem sobre a causa do atraso chega ao João.
-  const { revisao, ajustada } = validarRevisao(bruta, corpo);
-  if (ajustada) console.error("[ia] revisao: frase retirada pela validacao");
-  return { revisao, ajustada, modelo, ms };
-}
-
-export async function registrarEnvio(corpo: string): Promise<RespostaRegistro> {
-  const { dados, modelo, ms } = await gerar<FatosEmail>(
-    sistemaRegistro(),
-    [{ type: "text", text: `E-mail enviado, entre as marcas <email>:\n\n<email>\n${corpo}\n</email>` }],
-    EsquemaFatos,
-  );
-  return { fatos: dados, modelo, ms };
+/** Classificação do texto que o João envia sem ter pedido revisão. Mesmos critérios, mesma conferência. */
+export async function avaliarEmail(corpo: string): Promise<RespostaAvaliacao> {
+  const { dados, modelo, ms } = await gerar<{ email: CriteriosModelo }>(sistemaAvaliacao(), [{ type: "text", text: `E-mail enviado pelo João, entre as marcas:\n\n${entreMarcas("email", corpo)}` }], EsquemaAvaliacao);
+  return { avaliacao: avaliarComModelo(corpo, dados.email), modelo, ms };
 }

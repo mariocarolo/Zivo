@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { dataComDia, hora } from "@/lib/datas";
+import { dataLonga, hora } from "@/lib/datas";
 import { FONTES, type Email, type FonteId } from "@/lib/records";
 import { useApp } from "./contexto";
 
@@ -82,9 +82,9 @@ export function Fontes({ ids, rotulo = "Fontes" }: { ids: FonteId[]; rotulo?: st
   );
 }
 
-export function CartaEmail({ email, ordem, total }: { email: Email; ordem?: number; total?: number }) {
+export function CartaEmail({ email, ordem, total, resposta }: { email: Email; ordem?: number; total?: number; resposta?: boolean }) {
   return (
-    <article className="email">
+    <article className={resposta ? "email email-resposta" : "email"}>
       <header>
         {ordem && total && (
           <p className="email-ordem">
@@ -104,7 +104,7 @@ export function CartaEmail({ email, ordem, total }: { email: Email; ordem?: numb
             <dt>Enviado</dt>
             <dd>
               <time dateTime={email.quando}>
-                {dataComDia(email.quando)}, às {hora(email.quando)}
+                {dataLonga(email.quando)}, às {hora(email.quando)}
               </time>
             </dd>
           </div>

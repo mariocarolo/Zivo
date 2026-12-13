@@ -5,8 +5,9 @@
  * enviado ao modelo de IA e relatórios da Maria) é derivado deste arquivo. Não
  * há outro lugar com datas ou números.
  *
- * A Z Software é a empresa fictícia que usa a solução. A Zivo é quem fornece a
- * solução de gestão de desempenho. Cliente A e Cliente B são clientes da Z Software.
+ * A GC Software é a empresa fictícia que usa a solução. A Zivo é quem fornece a
+ * solução de gestão de desempenho (o agente aparece como People OS). Cliente A e
+ * Cliente B são clientes da GC Software.
  */
 
 export type Nivel = "junior" | "pleno" | "senior";
@@ -14,15 +15,19 @@ export type Cliente = "a" | "b";
 
 export const INICIO_SEMANA_1 = "2026-08-10"; // segunda-feira
 
-export const EMPRESA = "Z Software";
+export const EMPRESA = "GC Software";
+
+/** Nome do agente da Zivo dentro da GC Software (no Slack e nos textos). */
+export const AGENTE = "People OS";
 
 export const PESSOAS = {
   joao: {
     nome: "João",
-    cargo: "Analista Pleno de Implantação",
+    cargo: "Analista Júnior de Implantação",
     empresa: EMPRESA,
-    nivel: "pleno" as Nivel,
+    nivel: "junior" as Nivel,
     gestora: "Maria",
+    responsabilidades: "Executa e acompanha as etapas combinadas com os clientes.",
   },
   maria: {
     nome: "Maria",
@@ -30,6 +35,7 @@ export const PESSOAS = {
     empresa: EMPRESA,
     /** Pessoas na equipe da Maria, com o João. */
     diretos: 10,
+    responsabilidades: "Planeja as implantações e combina os cronogramas com os clientes.",
   },
   andre: { nome: "André", area: "Compras", empresa: "Cliente A" },
   bruno: { nome: "Bruno", area: "Compras", empresa: "Cliente B" },
@@ -40,9 +46,8 @@ export const CLIENTES: Record<Cliente, { nome: string; contato: string }> = {
   b: { nome: "Cliente B", contato: "Bruno" },
 };
 
-/** Ponto de partida da decisão de autonomia: como a Maria acompanha o João hoje. */
-export const ACOMPANHAMENTO_ATUAL =
-  "Hoje, a Maria acompanha de perto o planejamento das implantações do João: é ela quem monta o cronograma com o cliente, e ele conduz a execução.";
+/** Ponto de partida da decisão da Maria: quem faz o quê hoje. */
+export const ACOMPANHAMENTO_ATUAL = "Hoje, a Maria planeja as implantações e combina os cronogramas com os clientes. O João executa e acompanha as etapas combinadas.";
 
 /* ------------------------------------------------------------------ */
 /* Etapas dos projetos: dez por cliente                                */
@@ -62,8 +67,8 @@ export interface Etapa {
    */
   prazoAcordado?: string;
   realizado: string;
-  /** Remarcação fora do padrão (depois de o prazo já ter sido perdido): fica registrada, não muda o prazo. */
-  remarcacao?: { motivo: string };
+  /** Remarcada depois de o prazo já ter sido perdido: fica registrada e não muda o prazo do indicador. */
+  remarcada?: true;
 }
 
 export const ETAPAS: Etapa[] = [
@@ -80,9 +85,7 @@ export const ETAPAS: Etapa[] = [
     nome: "Teste do pedido de compra com Compras",
     combinado: "2026-08-31",
     realizado: "2026-09-02",
-    remarcacao: {
-      motivo: "A planilha de fornecedores chegou na segunda, 31/Ago. O prazo era quinta, 27/Ago, às 12h. A Engenharia importou na terça e o teste foi na quarta.",
-    },
+    remarcada: true,
   },
   { id: "a-8", cliente: "a", numero: 8, combinado: "2026-09-01", realizado: "2026-09-01" },
   { id: "a-9", cliente: "a", numero: 9, combinado: "2026-09-03", realizado: "2026-09-03" },
@@ -118,7 +121,6 @@ export const TREINAMENTO_PRESENCIAL = etapa("b-9").realizado;
 export interface PlanilhaFornecedores {
   cliente: Cliente;
   responsavel: string;
-  campos: string;
   prazo: string; // ISO com hora
   recebida: string;
   importacaoReservada: string;
@@ -131,7 +133,6 @@ export const PLANILHAS: Record<Cliente, PlanilhaFornecedores> = {
   a: {
     cliente: "a",
     responsavel: "André · Compras do Cliente A",
-    campos: "nome do fornecedor, CNPJ e código interno",
     prazo: "2026-08-27T12:00",
     recebida: "2026-08-31T10:32",
     importacaoReservada: "2026-08-28",
@@ -142,7 +143,6 @@ export const PLANILHAS: Record<Cliente, PlanilhaFornecedores> = {
   b: {
     cliente: "b",
     responsavel: "Bruno · Compras do Cliente B",
-    campos: "nome do fornecedor, CNPJ e código interno",
     prazo: "2026-09-17T12:00",
     recebida: "2026-09-17T10:40",
     importacaoReservada: "2026-09-18",
@@ -165,9 +165,6 @@ export const FILA_ENGENHARIA = {
   texto:
     "Na semana de 31/Ago, a Engenharia tinha outros quatro projetos aguardando importação de dados. Os registros não mostram quanto do atraso do teste do Cliente A veio dessa fila.",
 };
-
-export const O_QUE_E_TESTAR =
-  "Testar é o cliente criar um pedido de compra de exemplo, escolher um fornecedor autorizado e conferir se o pedido chega ao aprovador certo.";
 
 /* ------------------------------------------------------------------ */
 /* E-mails (Google Workspace)                                          */
@@ -220,47 +217,61 @@ export const EMAILS_CLIENTE_A: Email[] = [
   },
 ];
 
-/** Texto do WhatsApp de exemplo. O agente não tem acesso a ele: só entra se o João anexar. */
+/**
+ * A captura de WhatsApp disponível na demonstração. O agente não tem acesso a ela:
+ * só entra na conversa se o João anexar e enviar, e fica só com ele. O texto abaixo
+ * é exatamente o que aparece na imagem (ver scripts/gerar-exemplos.mjs).
+ */
 export const WHATSAPP_EXEMPLO = {
+  arquivo: "/exemplos/whatsapp-andre-25-ago.png",
+  nome: "whatsapp-andre-25-ago.png",
+  largura: 1206,
+  altura: 688,
   quando: "2026-08-25T19:12",
   texto:
-    "André, preciso da planilha de fornecedores até quinta, às 12h. Sem ela, não conseguimos cadastrar os fornecedores na sexta para você testar o pedido na segunda.",
+    "André, tudo bem? Só reforçando que precisamos receber a planilha até quinta ao meio-dia. Se atrasar, corremos o risco de comprometer o cronograma da implantação. Consegue me confirmar se está tudo certo?",
 };
 
 export const ASSUNTO_CLIENTE_B = "Planilha de fornecedores para o teste do Cliente B";
 
 /**
- * E-mail que o agente sugere ao João no Cliente B. O João pode enviar como está,
- * ajustar ou apagar e escrever o seu. Com a IA inativa, é o e-mail de exemplo.
+ * E-mail que o People OS sugere ao João no Cliente B. Já vem escrito no editor:
+ * o João pode enviar como está, encurtar, ajustar ou trocar o texto inteiro.
  */
-export const SUGESTAO_CLIENTE_B =
-  "Bruno, poderia por favor nos enviar a planilha de fornecedores até quinta, 17/Set, às 12h? O time de Engenharia reservou a sexta, 18/Set, para importar os dados, e o teste está marcado para segunda, 21/Set. Obrigado. João";
+export const SUGESTAO_CLIENTE_B = [
+  "Bruno, tudo bem?",
+  "Precisamos receber a planilha de fornecedores até quinta, 17/Set, às 12h. A Engenharia reservou a sexta-feira para importar os dados. Caso a planilha chegue após esse prazo, precisaremos remarcar o teste previsto para segunda-feira, 21/Set.",
+  "Consegue confirmar se conseguimos cumprir esse prazo?",
+].join("\n\n");
 
 /** Quando o e-mail ao Bruno sobre a planilha é enviado, na história. */
 export const ENVIO_AO_BRUNO = "2026-09-14T10:20";
 
 /**
- * Adoção no Cliente B: o que o João viu no treinamento presencial e o que fez em
- * seguida, por iniciativa própria. São dois e-mails de trabalho, fixos.
+ * Treinamento presencial do Cliente B: o que o João percebeu e o que fez em seguida,
+ * por iniciativa própria, antes da primeira medição de adoção. O convite não chegou
+ * a todas as equipes. São dois e-mails da mesma conversa, fixos.
  */
+export const ASSUNTO_TREINAMENTO = "Treinamento de hoje | Participação das equipes";
+
 export const EMAILS_ADOCAO: Email[] = [
   {
     id: "adocao-1",
     de: JOAO,
     para: BRUNO,
     quando: "2026-10-13T16:42",
-    assunto: "Utilização do sistema pelo time",
+    assunto: ASSUNTO_TREINAMENTO,
     corpo:
-      "Bruno, boa tarde!\n\nObrigado por me receber hoje.\n\nPercebi que algumas pessoas que esperávamos no treinamento não compareceram. Você consegue verificar se houve algum problema ou se o pessoal ainda tem alguma dúvida sobre o início da utilização do sistema?\n\nCaso a comunicação ainda não tenha chegado a todos, acho que vale reforçar que o sistema já está disponível e que os novos pedidos devem ser realizados por lá.\n\nVou acompanhar a utilização nas próximas semanas e compartilho os resultados com você no dia 30/Out.\n\nAbraços,\nJoão",
+      "Bruno, boa tarde!\n\nPercebi que algumas das equipes que a gente esperava no treinamento de hoje não estavam presentes. Você consegue confirmar se o convite chegou a todos os usuários do sistema?\n\nSe alguém ficou de fora, posso ajudar a organizar uma sessão de reforço.\n\nAbraço,\nJoão",
   },
   {
     id: "adocao-2",
     de: BRUNO,
     para: JOAO,
     quando: "2026-10-14T09:12",
-    assunto: "Re: Utilização do sistema pelo time",
+    assunto: `Re: ${ASSUNTO_TREINAMENTO}`,
     corpo:
-      "João, bom dia!\n\nObrigado por levantar esse ponto.\n\nConversei com o pessoal e realmente parte do time não sabia que o sistema já estava em operação. Acabamos não enviando o comunicado geral e alguns colaboradores ainda estavam fazendo os pedidos por e-mail.\n\nJá enviei a comunicação para todos os usuários hoje cedo.\n\nVamos acompanhando.\n\nAbraços,\nBruno",
+      "Oi, João!\n\nFui conferir a lista de distribuição e vi que algumas equipes ficaram de fora do convite. Por isso, parte dos usuários nem ficou sabendo do treinamento.\n\nJá encaminhei o material para quem não recebeu o convite e pedi aos responsáveis de cada equipe que me avisem se alguém precisar de uma sessão de reforço.\n\nObrigado por perceber isso!\nBruno",
   },
 ];
 
@@ -277,13 +288,13 @@ export interface JanelaUso {
   id: "j1" | "j2";
   inicio: string;
   fim: string;
+  /** Usuários habilitados que fizeram ao menos um pedido de compra real na janela. */
   enviaramPedido: number;
-  fizeramLogin: number;
 }
 
 export const JANELAS_USO: JanelaUso[] = [
-  { id: "j1", inicio: "2026-10-03", fim: "2026-10-16", enviaramPedido: 19, fizeramLogin: 34 },
-  { id: "j2", inicio: "2026-10-17", fim: "2026-10-30", enviaramPedido: 41, fizeramLogin: 47 },
+  { id: "j1", inicio: "2026-10-03", fim: "2026-10-16", enviaramPedido: 19 },
+  { id: "j2", inicio: "2026-10-17", fim: "2026-10-30", enviaramPedido: 41 },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -295,6 +306,7 @@ export type KpiId = "prazos" | "adocao";
 export interface KpiDef {
   id: KpiId;
   nome: string;
+  /** Uma linha, para o painel do João. */
   definicao: string;
   /** Referências internas por senioridade. Só a gestão vê. */
   metas: Record<Nivel, number>;
@@ -305,23 +317,23 @@ export const KPIS: Record<KpiId, KpiDef> = {
   prazos: {
     id: "prazos",
     nome: "Gestão de Prazos",
-    definicao:
-      "% de etapas concluídas dentro do prazo. Considera-se a data original ou uma nova data acordada com o cliente. Uma remarcação fora do padrão fica registrada com o motivo, mas não altera o prazo considerado no cálculo.",
+    definicao: "Etapas com prazo já vencido que foram concluídas dentro do prazo combinado com o cliente.",
     metas: { junior: 85, pleno: 90, senior: 95 },
     comportamentos: {
-      junior: "Percebe que falta um dado do cliente e avisa cedo quem lidera o projeto.",
-      pleno: "Combina quem envia o quê e até quando, explica o que depende do prazo e acompanha.",
-      senior: "Resolve conflitos de prioridade entre projetos e combina os novos prazos com os clientes.",
+      junior: "Executa as etapas no prazo e avisa cedo quando uma entrega do cliente pode atrasar.",
+      pleno: "Antecipa ao cliente o prazo, o que depende dele e o impacto de um atraso.",
+      senior: "Planeja o cronograma e negocia novos prazos entre projetos e clientes.",
     },
   },
   adocao: {
     id: "adocao",
     nome: "Adoção do Cliente",
-    definicao: "Pessoas habilitadas do cliente que enviaram pelo menos um pedido de compra real em 14 dias. Login e presença em treinamento não contam.",
-    metas: { junior: META_ADOCAO, pleno: META_ADOCAO, senior: META_ADOCAO },
+    definicao: "Usuários habilitados que fizeram ao menos um pedido de compra real pelo sistema em 14 dias.",
+    // A meta acordada com o Cliente B (75%) é outra coisa: é um alvo do projeto, não uma referência de senioridade.
+    metas: { junior: 75, pleno: 80, senior: 85 },
     comportamentos: {
-      junior: "Identifica a utilização baixa e organiza o acompanhamento com o suporte.",
-      pleno: "Investiga por conta própria o que impede a utilização e confere o resultado depois.",
+      junior: "Acompanha a adoção e sinaliza quando ela fica abaixo da meta.",
+      pleno: "Investiga por iniciativa própria o que impede a adoção e age com o cliente.",
       senior: "Trata com Produto e Treinamento as barreiras que se repetem entre clientes.",
     },
   },
@@ -335,7 +347,7 @@ export const NIVEL_ROTULO: Record<Nivel, string> = { junior: "Júnior", pleno: "
 /* Catálogo de fontes                                                  */
 /* ------------------------------------------------------------------ */
 
-export type FonteId = "emails-cliente-a" | "cronograma-a" | "cronograma-b" | "fila-engenharia" | "emails-adocao" | "uso-cliente-b" | "email-cliente-b-enviado" | "evidencia-anexada";
+export type FonteId = "emails-cliente-a" | "cronograma-a" | "cronograma-b" | "fila-engenharia" | "emails-adocao" | "uso-cliente-b" | "email-cliente-b-enviado";
 
 export const FONTES: Record<FonteId, { sistema: string; titulo: string; ficticia?: string }> = {
   "emails-cliente-a": { sistema: "Google Workspace · Gmail", titulo: "3 e-mails do João para o André" },
@@ -345,11 +357,13 @@ export const FONTES: Record<FonteId, { sistema: string; titulo: string; ficticia
   "emails-adocao": { sistema: "Google Workspace · Gmail", titulo: "E-mail do João e resposta do Bruno" },
   "uso-cliente-b": {
     sistema: "Exportação de uso do produto",
-    titulo: "Dados de utilização do Cliente B",
+    titulo: "Medições de adoção do Cliente B",
     ficticia: "Fonte fictícia criada para a demonstração, além de Slack, Google Workspace e sistema de RH.",
   },
   "email-cliente-b-enviado": { sistema: "Google Workspace · Gmail", titulo: "E-mail enviado ao Bruno (simulado)" },
-  "evidencia-anexada": { sistema: "Registro apresentado pelo colaborador", titulo: "Registro anexado pelo João" },
 };
+
+/** Como o resumo da gestão identifica o que veio do João. É um rótulo, não um link: a gestão nunca abre o arquivo. */
+export const ROTULO_DO_REGISTRO = "Registro apresentado pelo colaborador";
 
 export const CRONOGRAMA: Record<Cliente, FonteId> = { a: "cronograma-a", b: "cronograma-b" };

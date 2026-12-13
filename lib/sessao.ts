@@ -1,5 +1,5 @@
-import { FORCA, type Conclusao, type FatosEmail, type LeituraCasoA, type RespostaEvidencia, type RevisaoEmail } from "./ai/tipos";
-import { ASSUNTO_CLIENTE_B, SUGESTAO_CLIENTE_B } from "./records";
+import { classificar, type Aplicacao, type Avaliacao, type Origem, type ResultadoRevisao } from "./email";
+import { ASSUNTO_CLIENTE_B, SUGESTAO_CLIENTE_B, type Nivel } from "./records";
 
 export type Persona = "joao" | "maria" | "lideranca";
 export type Aba = "painel" | "slack";
@@ -14,10 +14,10 @@ export interface Passo {
   id: "inicio" | "clienteA" | "equipe" | "clienteB" | "adocao" | "decisao" | "lideranca";
   capitulo: 1 | 2 | 3;
   semanas: string;
+  /** Nome curto, para o trilho. */
   curto: string;
   titulo: string;
-  /** Uma frase: o que acontece aqui. O detalhe fica nas telas e em "Sobre a demonstração". */
-  guia: string;
+  subtitulo: string;
   /** Onde o evento acontece; a interface oferece o atalho. */
   onde: { persona: Persona; aba: Aba };
 }
@@ -27,9 +27,9 @@ export const PASSOS: Passo[] = [
     id: "inicio",
     capitulo: 1,
     semanas: "Semana 2",
-    curto: "Painel do João",
-    titulo: "O trabalho do João em uma sexta-feira comum",
-    guia: "Projetos, indicadores e o próximo foco dele, antes de qualquer problema.",
+    curto: "Dia a dia do João",
+    titulo: "Como é o dia a dia do João?",
+    subtitulo: "Conheça seus projetos, suas responsabilidades e os indicadores que acompanham seu trabalho.",
     onde: { persona: "joao", aba: "painel" },
   },
   {
@@ -37,8 +37,8 @@ export const PASSOS: Passo[] = [
     capitulo: 1,
     semanas: "Semana 4",
     curto: "Teste do Cliente A",
-    titulo: "O teste do Cliente A atrasou dois dias. Que feedback o João merece receber?",
-    guia: "Abra os e-mails e anexe um registro. A conclusão depende do que ele mostra.",
+    titulo: "O teste do Cliente A atrasou dois dias. Essa é a história completa?",
+    subtitulo: "O agente investiga o que aconteceu e busca informações adicionais antes de chegar a uma conclusão.",
     onde: { persona: "joao", aba: "slack" },
   },
   {
@@ -46,8 +46,8 @@ export const PASSOS: Passo[] = [
     capitulo: 1,
     semanas: "Semana 4",
     curto: "Visão da Maria",
-    titulo: "O que chega à Maria, e o que não chega",
-    guia: "Um resumo da equipe com o que pede atenção. O relatório do João abre sob demanda.",
+    titulo: "O que chegou à Maria?",
+    subtitulo: "Veja como o agente identifica quais situações realmente precisam da atenção da gestora.",
     onde: { persona: "maria", aba: "painel" },
   },
   {
@@ -55,26 +55,26 @@ export const PASSOS: Passo[] = [
     capitulo: 2,
     semanas: "Semana 6",
     curto: "E-mail ao Cliente B",
-    titulo: "No Cliente B, a mesma dependência aparece de novo",
-    guia: "Envie o e-mail ao Bruno: a sugestão do agente, um ajuste ou um texto seu. O que conta é o conteúdo enviado.",
+    titulo: "Como transformar feedback em ação?",
+    subtitulo: "Uma situação semelhante acontece no Cliente B. O agente utiliza o aprendizado anterior para ajudar João a se antecipar ao problema.",
     onde: { persona: "joao", aba: "slack" },
   },
   {
     id: "adocao",
     capitulo: 2,
     semanas: "Semana 10",
-    curto: "Adoção e iniciativa",
-    titulo: "19 de 50 usuários fizeram um pedido. João já havia tomado uma iniciativa.",
-    guia: "Durante um treinamento presencial, João identificou uma situação que os dados de utilização, sozinhos, não explicavam.",
-    onde: { persona: "joao", aba: "painel" },
+    curto: "Iniciativa no treinamento",
+    titulo: "Como avaliar um comportamento humano com IA?",
+    subtitulo: "Durante um treinamento presencial, João identificou uma possível barreira à adoção e procurou o cliente antes da primeira medição.",
+    onde: { persona: "joao", aba: "slack" },
   },
   {
     id: "decisao",
     capitulo: 3,
     semanas: "Semana 12",
     curto: "Decisão da Maria",
-    titulo: "Quanta autonomia João deve ter na próxima implantação?",
-    guia: "A recomendação se apoia no trabalho que o João entregou. A decisão é da Maria.",
+    titulo: "João está pronto para assumir mais responsabilidades?",
+    subtitulo: "Com base nas evidências acumuladas, Maria decide quanta autonomia conceder ao João na próxima implantação.",
     onde: { persona: "maria", aba: "painel" },
   },
   {
@@ -82,8 +82,8 @@ export const PASSOS: Passo[] = [
     capitulo: 3,
     semanas: "Semana 12",
     curto: "Visão da liderança",
-    titulo: "O que a liderança enxerga sem esperar o fim do ciclo",
-    guia: "Um padrão que não é de uma pessoa só, e como um piloto mediria o resultado.",
+    titulo: "O que a liderança consegue enxergar sem esperar o fim do semestre?",
+    subtitulo: "O agente apresenta uma visão contínua do desempenho, dos riscos e das oportunidades de desenvolvimento na equipe da Maria.",
     onde: { persona: "lideranca", aba: "painel" },
   },
 ];
@@ -100,64 +100,57 @@ export const PASSO_LIDERANCA = 6;
 /* Estado da sessão de cada visitante (fica só no navegador)           */
 /* ------------------------------------------------------------------ */
 
-export interface Evidencia {
-  id: string;
-  nome: string;
-  tipo: "imagem" | "texto";
-  origem: "exemplo" | "upload";
-  /** Miniatura (data URL pequena) ou começo do texto, para mostrar na conversa do João. */
-  miniatura?: string;
-  previa?: string;
-  em: number;
-  /** Verdadeiro quando a resposta é a gravada (IA inativa), e não uma leitura feita na hora. */
-  gravada: boolean;
-  /** Leitura que valia antes deste registro. */
-  antes: LeituraCasoA;
-  resposta: RespostaEvidencia;
-}
+/**
+ * A captura de WhatsApp do Evento 2, na conversa do João com o People OS:
+ * ainda não anexada, anexada ao campo de mensagem ou já enviada.
+ */
+export type Registro = "nenhum" | "anexado" | "enviado";
 
-/** O e-mail que o João enviou ao Bruno. Só o conteúdo final conta; de onde o texto veio não é registrado. */
+/** O e-mail que o João enviou ao Bruno: o texto exato, de onde veio e como foi avaliado. */
 export interface Envio {
   assunto: string;
   corpo: string;
   em: number;
-  fatos: FatosEmail;
+  origem: Origem;
+  avaliacao: Avaliacao;
 }
 
-export interface Rascunho {
-  assunto: string;
-  corpo: string;
-  /** Último texto salvo. */
-  salvo: string | null;
-  revisao: { entrada: string; resultado: RevisaoEmail; modelo: string; ms: number; em: number; gravada: boolean; ajustada?: boolean } | null;
-  dispensada: boolean;
-  enviado: Envio | null;
-}
-
-/** Quanta autonomia o João tem na próxima implantação. "manter" conserva o acompanhamento de hoje. */
-export type NivelAutonomia = "pontual" | "cronograma" | "conjunta" | "manter";
-
-export interface DecisaoMaria {
-  escolha: NivelAutonomia;
-  /** Evidências que valiam quando a decisão foi tomada. Se mudarem, a decisão pede reconfirmação. */
-  base: string;
+/** Uma revisão ao vivo do People OS, guardada junto com o texto exato que ela leu. */
+export interface Revisao {
+  entrada: string;
+  resultado: ResultadoRevisao;
   em: number;
 }
 
+export interface Rascunho {
+  corpo: string;
+  /** Vale só enquanto o rascunho for o texto que ela leu. Qualquer edição a descarta. */
+  revisao: Revisao | null;
+  enviado: Envio | null;
+}
+
+/** Nível de atuação do João na próxima implantação. O cargo dele não muda. */
+export type NivelAtuacao = Nivel;
+
+export interface DecisaoMaria {
+  escolha: NivelAtuacao;
+  em: number;
+}
+
+export const VERSAO = 8;
+
 export interface Sessao {
-  v: 7;
+  v: typeof VERSAO;
   id: string;
   /** Verdadeiro enquanto a tela de abertura está aberta. */
   intro: boolean;
   passo: number;
   persona: Persona;
   aba: Aba;
-  evidencias: Evidencia[];
+  registro: Registro;
   rascunho: Rascunho;
   decisao: DecisaoMaria | null;
-  /** A liderança encaminhou a proposta de processo para validação (simulação). */
-  proposta: boolean;
-  uso: { evidencias: number; revisoes: number };
+  uso: { revisoes: number };
 }
 
 export const CHAVE = "z-performance-sessao";
@@ -167,24 +160,47 @@ export function novoId(): string {
   return `s-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
 }
 
+export const ASSUNTO = ASSUNTO_CLIENTE_B;
+
 export function rascunhoInicial(): Rascunho {
-  return { assunto: ASSUNTO_CLIENTE_B, corpo: SUGESTAO_CLIENTE_B, salvo: null, revisao: null, dispensada: false, enviado: null };
+  return { corpo: SUGESTAO_CLIENTE_B, revisao: null, enviado: null };
 }
 
 export function sessaoInicial(): Sessao {
-  return {
-    v: 7,
-    id: novoId(),
-    intro: true,
-    passo: 0,
-    persona: "joao",
-    aba: "painel",
-    evidencias: [],
-    rascunho: rascunhoInicial(),
-    decisao: null,
-    proposta: false,
-    uso: { evidencias: 0, revisoes: 0 },
-  };
+  return { v: VERSAO, id: novoId(), intro: true, passo: 0, persona: "joao", aba: "painel", registro: "nenhum", rascunho: rascunhoInicial(), decisao: null, uso: { revisoes: 0 } };
+}
+
+/**
+ * Lê uma sessão salva. Qualquer coisa que não seja exatamente o formato desta versão
+ * é descartada, para que textos e decisões de versões antigas nunca se misturem.
+ */
+export function sessaoSalva(bruto: unknown): Sessao | null {
+  const o = bruto as Partial<Sessao> | null;
+  if (!o || typeof o !== "object" || o.v !== VERSAO) return null;
+  const r = o.rascunho as Partial<Rascunho> | undefined;
+  const valida =
+    typeof o.intro === "boolean" &&
+    typeof o.id === "string" &&
+    o.id.length >= 8 &&
+    Number.isInteger(o.passo) &&
+    (o.passo as number) >= 0 &&
+    (o.passo as number) <= ULTIMO_PASSO &&
+    (o.persona === "joao" || o.persona === "maria" || (o.persona === "lideranca" && o.passo === PASSO_LIDERANCA)) &&
+    (o.aba === "painel" || o.aba === "slack") &&
+    (o.registro === "nenhum" || o.registro === "anexado" || o.registro === "enviado") &&
+    !!r &&
+    typeof r.corpo === "string" &&
+    (r.enviado === null || (typeof r.enviado === "object" && typeof r.enviado.corpo === "string" && typeof r.enviado.avaliacao === "object")) &&
+    (r.revisao === null || (typeof r.revisao === "object" && typeof r.revisao.entrada === "string")) &&
+    (o.decisao === null || (typeof o.decisao === "object" && ["junior", "pleno", "senior"].includes(o.decisao.escolha))) &&
+    typeof o.uso === "object" &&
+    o.uso !== null &&
+    typeof o.uso.revisoes === "number";
+  if (!valida) return null;
+  // Um evento adiante exige as ações dos anteriores: sem elas, a sessão não é desta versão da história.
+  if ((o.passo as number) > PASSO_CLIENTE_A && o.registro !== "enviado") return null;
+  if ((o.passo as number) > PASSO_CLIENTE_B && !r!.enviado) return null;
+  return o as Sessao;
 }
 
 /* ------------------------------------------------------------------ */
@@ -223,110 +239,71 @@ const HOJE: Record<number, string> = { [-1]: "2026-08-21", 0: "2026-09-03", 1: "
 /** Data de referência: nada posterior a ela entra nos indicadores nem nas fontes. */
 export const hojeDe = (s: Tempo): string => HOJE[momento(s)];
 
+/**
+ * A Maria recebe o resumo quando a quinzena fecha. Enquanto o People OS ainda está
+ * conferindo os registros do Cliente A com o João (momento 0), ela vê a situação de 21/Ago.
+ */
+export const momentoMaria = (s: Tempo): number => (momento(s) === 0 ? -1 : momento(s));
+export const hojeMaria = (s: Tempo): string => HOJE[momentoMaria(s)];
+
 /* ------------------------------------------------------------------ */
-/* Cliente A: a leitura do caso                                        */
+/* Cliente A: o registro que o João apresentou                         */
 /* ------------------------------------------------------------------ */
 
-const LEITURA_POR_FORCA: LeituraCasoA[] = ["inicial", "so_prazo", "impacto_sem_data", "impacto_a_tempo"];
+/** O João já enviou a captura ao People OS, no momento que a tela mostra? Antes do Evento 2, nunca. */
+export const registroEnviado = (s: Pick<Sessao, "passo" | "registro">): boolean => s.passo >= PASSO_CLIENTE_A && s.registro === "enviado";
 
-type ComEvidencias = Pick<Sessao, "evidencias" | "passo">;
-
-/** Registros que já existem no momento atual: antes do evento do Cliente A, nenhum. */
-const registros = (s: ComEvidencias) => (s.passo < PASSO_CLIENTE_A ? [] : s.evidencias);
-
-/** A leitura do comportamento no Cliente A é a mais forte entre os registros anexados. */
-export function leituraCasoA(s: ComEvidencias): LeituraCasoA {
-  const forca = registros(s).reduce((max, e) => Math.max(max, FORCA[e.resposta.conclusao]), 0);
-  return LEITURA_POR_FORCA[forca];
-}
-
-/** O registro que sustenta a leitura atual, se houver. */
-export function evidenciaDecisiva(s: ComEvidencias): Evidencia | null {
-  let melhor: Evidencia | null = null;
-  for (const e of registros(s)) {
-    const f = FORCA[e.resposta.conclusao];
-    if (f > 0 && (!melhor || f > FORCA[melhor.resposta.conclusao])) melhor = e;
-  }
-  return melhor;
-}
-
-/** Leitura depois de somar um registro à leitura anterior. */
-export function leituraDepois(antes: LeituraCasoA, c: Conclusao): LeituraCasoA {
-  return LEITURA_POR_FORCA[Math.max(LEITURA_POR_FORCA.indexOf(antes), FORCA[c])];
-}
+/** A captura está no campo de mensagem, ainda sem enviar. Só existe no Evento 2. */
+export const registroAnexado = (s: Pick<Sessao, "passo" | "registro">): boolean => s.passo === PASSO_CLIENTE_A && s.registro === "anexado";
 
 /* ------------------------------------------------------------------ */
 /* Cliente B: o que o e-mail enviado comunicou                         */
 /* ------------------------------------------------------------------ */
 
-/**
- * Avaliação do e-mail enviado ao Bruno, só pelo conteúdo final.
- *
- * Escrever sozinho, aceitar a sugestão do agente ou editar a sugestão dá no mesmo:
- * o agente é uma ferramenta de trabalho, e o que conta é a qualidade do que o
- * cliente recebeu. Nenhum campo desta classificação guarda a origem do texto.
- */
-export type Aprendizado = "aplicado" | "parcial" | "oportunidade";
+/** O e-mail enviado, visível só a partir do Evento 4. Rascunho e revisão recusada nunca contam. */
+export const envio = (s: Tempo): Envio | null => (s.passo >= PASSO_CLIENTE_B ? s.rascunho.enviado : null);
 
-export function classificarEnvio(f: FatosEmail): Aprendizado {
-  // Compromisso operacional errado ou dependência não explicada: a oportunidade de desenvolvimento continua.
-  if (f.prazo === "incorreto" || f.impacto !== "presente") return "oportunidade";
-  // Explicou o que depende do prazo, mas faltou a data limite ou o pedido ficou vago.
-  if (f.prazo === "ausente" || f.pedido !== "claro") return "parcial";
-  return "aplicado";
-}
+export type SituacaoClienteB = Aplicacao | "pendente";
 
-export const ROTULO_APRENDIZADO: Record<Aprendizado | "sem_envio", string> = {
-  aplicado: "Aprendizado aplicado",
-  parcial: "Aprendizado parcialmente aplicado",
-  oportunidade: "Oportunidade de desenvolvimento ainda presente",
-  sem_envio: "Evidência insuficiente",
-};
-
-export type SituacaoClienteB = Aprendizado | "sem_envio" | "pendente";
-
-/**
- * O que o João comunicou ao Bruno. Só o envio simulado conta; rascunho salvo não.
- * Antes da semana do Cliente B nada aparece, mesmo que o visitante tenha voltado no roteiro.
- */
+/** Como o aprendizado do Cliente A apareceu no e-mail enviado. "pendente" enquanto não há envio visível. */
 export function situacaoClienteB(s: Tempo): SituacaoClienteB {
-  if (s.passo < PASSO_CLIENTE_B) return "pendente";
-  if (s.rascunho.enviado) return classificarEnvio(s.rascunho.enviado.fatos);
-  return s.passo > PASSO_CLIENTE_B ? "sem_envio" : "pendente";
+  const e = envio(s);
+  return e ? classificar(e.avaliacao) : "pendente";
 }
 
 /**
- * Para fins de demonstração, dois eventos pedem uma ação antes de avançar:
- * anexar um registro no Cliente A e simular o envio do e-mail no Cliente B.
+ * Dois eventos pedem uma ação antes de avançar: enviar o registro no Cliente A e
+ * enviar o e-mail no Cliente B. Com isso, todo evento seguinte tem as duas evidências.
  */
-export function travaDoPasso(s: Pick<Sessao, "passo" | "evidencias" | "rascunho">): string | null {
-  if (s.passo === PASSO_CLIENTE_A && s.evidencias.length === 0) return "Para avançar, anexe um registro na conversa do João.";
-  if (s.passo === PASSO_CLIENTE_B && !s.rascunho.enviado) return "Para avançar, simule o envio do e-mail ao Bruno.";
+export function travaDoPasso(s: Pick<Sessao, "passo" | "registro" | "rascunho">): string | null {
+  if (s.passo === PASSO_CLIENTE_A && s.registro !== "enviado") return "Para avançar, anexe e envie o arquivo na conversa do João.";
+  if (s.passo === PASSO_CLIENTE_B && !s.rascunho.enviado) return "Para avançar, envie o e-mail ao Bruno.";
   return null;
 }
 
-/** O registro do Cliente A é anexado na conversa do evento 2. */
-export const podeAnexar = (s: Pick<Sessao, "passo">) => s.passo === PASSO_CLIENTE_A;
+export const podeAnexar = (s: Pick<Sessao, "passo" | "registro">) => s.passo === PASSO_CLIENTE_A && s.registro !== "enviado";
 export const podeEscrever = (s: Tempo) => s.passo === PASSO_CLIENTE_B && !s.rascunho.enviado;
 
 /* ------------------------------------------------------------------ */
-/* A decisão da Maria e as evidências em que ela se apoiou             */
+/* A decisão da Maria                                                  */
 /* ------------------------------------------------------------------ */
 
-type ParaDecisao = Pick<Sessao, "evidencias" | "rascunho" | "passo" | "decisao">;
+/** A decisão só aparece a partir do Evento 6. Refazer o e-mail apaga a decisão (ver `refazerEmail`). */
+export const decisaoVigente = (s: Pick<Sessao, "passo" | "decisao">): DecisaoMaria | null => (s.passo >= PASSO_DECISAO ? s.decisao : null);
 
-/** Resumo das evidências que sustentam a recomendação de autonomia. */
-export function baseDaDecisao(s: Pick<Sessao, "evidencias" | "rascunho">): string {
-  const env = s.rascunho.enviado;
-  const leitura = leituraCasoA({ evidencias: s.evidencias, passo: ULTIMO_PASSO });
-  return [leitura, env ? classificarEnvio(env.fatos) : "sem_envio", env?.fatos.prazo ?? "-", env?.fatos.impacto ?? "-", env?.fatos.pedido ?? "-"].join("|");
+/* ------------------------------------------------------------------ */
+/* Transições                                                          */
+/* ------------------------------------------------------------------ */
+
+/** Registra o envio simulado. O texto guardado é exatamente o que o João escolheu enviar. */
+export function comEnvio(s: Sessao, corpo: string, origem: Origem, avaliacao: Avaliacao): Sessao {
+  return { ...s, rascunho: { corpo, revisao: null, enviado: { assunto: ASSUNTO, corpo, em: Date.now(), origem, avaliacao } }, decisao: null };
 }
 
-/** A decisão só vale enquanto as evidências forem as mesmas, e só aparece a partir da semana 12. */
-export function decisaoVigente(s: ParaDecisao): DecisaoMaria | null {
-  if (!s.decisao || s.passo < PASSO_DECISAO) return null;
-  return s.decisao.base === baseDaDecisao(s) ? s.decisao : null;
+/**
+ * Refaz o e-mail: o envio anterior deixa de existir, e com ele tudo o que dependia
+ * dele. A decisão da Maria é apagada, porque foi tomada com base em outra mensagem.
+ */
+export function refazerEmail(s: Sessao): Sessao {
+  return { ...s, rascunho: rascunhoInicial(), decisao: null };
 }
-
-/** Havia uma decisão, mas o visitante voltou e mudou as evidências: ela precisa ser reconfirmada. */
-export const decisaoDesatualizada = (s: ParaDecisao): boolean => !!s.decisao && s.passo >= PASSO_DECISAO && s.decisao.base !== baseDaDecisao(s);
