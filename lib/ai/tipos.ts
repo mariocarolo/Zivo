@@ -18,7 +18,7 @@ export interface AnaliseEvidencia {
   legivel: boolean;
   tipo_registro: "captura_de_conversa" | "email" | "outro";
   transcricao: string;
-  assunto: "planilha_fornecedores_aurora" | "outro_cliente_ou_projeto" | "outro_assunto" | "indeterminado";
+  assunto: "planilha_fornecedores_cliente_a" | "outro_cliente_ou_projeto" | "outro_assunto" | "indeterminado";
   trecho: string;
   mostra_prazo: boolean;
   mostra_impacto: boolean;
@@ -28,7 +28,6 @@ export interface AnaliseEvidencia {
   comprova: string;
   nao_comprova: string;
   conclusao: Conclusao;
-  mensagem: string;
 }
 
 /** Quanto a conclusão muda a leitura do comportamento do João. Zero não muda nada. */
@@ -50,7 +49,7 @@ export const FORCA: Record<Conclusao, number> = {
 export function derivarConclusao(a: AnaliseEvidencia): Conclusao {
   if (!a.legivel) return "ilegivel";
   if (a.assunto === "outro_cliente_ou_projeto") return "outro_cliente";
-  if (a.assunto !== "planilha_fornecedores_aurora") return "sem_relacao";
+  if (a.assunto !== "planilha_fornecedores_cliente_a") return "sem_relacao";
   if (!a.mostra_prazo && !a.mostra_impacto) return "sem_relacao";
   if (a.momento === "depois_do_prazo") return "fora_do_prazo";
   if (a.mostra_impacto) {
@@ -121,7 +120,7 @@ export interface RespostaRegistro {
   ms: number;
 }
 
-export type LeituraAurora = "inicial" | "so_prazo" | "impacto_sem_data" | "impacto_a_tempo";
+export type LeituraCasoA = "inicial" | "so_prazo" | "impacto_sem_data" | "impacto_a_tempo";
 
 /** Se a IA da demonstração está respondendo, e por que não, quando não está. */
 export interface EstadoIA {

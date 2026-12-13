@@ -1,26 +1,55 @@
 "use client";
 
-import { PESSOAS } from "@/lib/records";
+import { EMPRESA, PESSOAS } from "@/lib/records";
 import { useApp } from "./contexto";
 
-/** Tela de abertura: o problema, as duas pessoas e um único próximo passo. */
+/** Tela de abertura: contexto, cenário atual, a demonstração e as duas pessoas. */
 export function Intro() {
   const { iniciar } = useApp();
   return (
     <main id="conteudo" tabIndex={-1} className="intro">
       <div className="intro-texto">
-        <p className="intro-sobre">Demonstração · dados fictícios</p>
-        <h1>Como acompanhar o desempenho de 1.000 pessoas sem esperar seis meses?</h1>
-        <p>
-          A ABC Software é uma empresa brasileira de tecnologia que desenvolve um sistema de gestão de compras para empresas na América Latina. A cada seis meses, seus gestores
-          interrompem parte das atividades para avaliar de 10 a 15 colaboradores individualmente.
-        </p>
-        <p>Quando o feedback chega, muitas das situações que deram origem à avaliação já aconteceram há meses.</p>
-        <p>Vamos acompanhar 12 semanas de trabalho de João para entender como essa experiência poderia ser diferente.</p>
+        <h1>Como acompanhar o desempenho de ~1.000 pessoas de forma contínua e eficiente?</h1>
+
+        <section className="intro-secao" aria-labelledby="intro-contexto">
+          <h2 id="intro-contexto">Contexto</h2>
+          <p>
+            A {EMPRESA} é uma empresa brasileira de tecnologia com cerca de 1.000 funcionários que desenvolve um sistema de gestão de compras para empresas na América
+            Latina. O RH usa um HRIS básico, e o dia a dia acontece no Slack e no Google Workspace.
+          </p>
+        </section>
+
+        <section className="intro-secao" aria-labelledby="intro-cenario">
+          <h2 id="intro-cenario">Cenário atual</h2>
+          <p>
+            A avaliação de desempenho acontece duas vezes por ano, para todos ao mesmo tempo. Os gestores param o trabalho por uma semana e preenchem formulários longos para
+            10 a 15 liderados. Como resultado, o modelo atual cria alguns efeitos:
+          </p>
+          <ul className="intro-efeitos">
+            <li>
+              <strong>Gestores</strong> precisam concentrar todas as avaliações em poucos dias. Como resultado, entregam feedback genérico e feito com pressa.
+            </li>
+            <li>
+              <strong>Colaboradores</strong> recebem feedback atrasado e desconectado do trabalho atual. Quando o feedback chega, as situações que deram origem a ele já
+              aconteceram há meses.
+            </li>
+            <li>
+              <strong>A liderança</strong> só tem a visão completa de desempenho, riscos e potencial quando o ciclo termina. Dessa forma, as decisões sobre pessoas dependem
+              do calendário.
+            </li>
+          </ul>
+        </section>
+
+        <section className="intro-secao" aria-labelledby="intro-demo">
+          <h2 id="intro-demo">Demo</h2>
+          <p>Vamos acompanhar algumas semanas de trabalho de João para entender como essa experiência poderia ser diferente com a Zivo.</p>
+        </section>
+
         <button type="button" className="botao botao-principal intro-acao" onClick={iniciar}>
-          Conhecer o trabalho do João <span aria-hidden="true">→</span>
+          Conhecer a Demo <span aria-hidden="true">→</span>
         </button>
       </div>
+
       <ul className="intro-pessoas" aria-label="Quem você vai acompanhar">
         <li>
           <span className="intro-avatar" aria-hidden="true">
@@ -28,9 +57,11 @@ export function Intro() {
           </span>
           <p>
             <strong>João</strong>
-            <span>{PESSOAS.joao.cargo}</span>
+            <span>
+              {PESSOAS.joao.cargo} da {EMPRESA}
+            </span>
           </p>
-          <p>Conduz a implantação do sistema em dois clientes: a Aurora e, depois, a Bossa.</p>
+          <p>Implanta o sistema de gestão de compras em dois clientes: o Cliente A e o Cliente B.</p>
         </li>
         <li>
           <span className="intro-avatar intro-avatar-maria" aria-hidden="true">
@@ -38,9 +69,13 @@ export function Intro() {
           </span>
           <p>
             <strong>Maria</strong>
-            <span>{PESSOAS.maria.cargo}</span>
+            <span>
+              {PESSOAS.maria.cargo} da {EMPRESA}
+            </span>
           </p>
-          <p>Lidera {PESSOAS.maria.diretos} pessoas, entre elas o João. É quem decide quanta autonomia ele recebe.</p>
+          <p>
+            Lidera uma equipe de {PESSOAS.maria.diretos} pessoas, incluindo o João. Hoje, acompanha de perto o planejamento das implantações que ele conduz.
+          </p>
         </li>
       </ul>
     </main>

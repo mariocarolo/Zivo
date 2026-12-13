@@ -66,8 +66,21 @@ export async function prepararArquivo(arquivo: File): Promise<ArquivoPronto | { 
     if (texto.length > LIMITES.textoCaracteres) {
       return { erro: `O texto passa de ${LIMITES.textoCaracteres.toLocaleString("pt-BR")} caracteres. Envie só a mensagem relevante.` };
     }
-    return { entrada: { tipo: "texto", nome, texto }, previa: texto.trim().slice(0, 320) };
+    return { entrada: { tipo: "texto", nome, texto }, previa: previaDoTexto(texto) };
   }
 
   return { erro: `Formato não aceito. Envie ${LIMITES.formatos}.` };
+}
+
+/**
+ * Como um arquivo de texto aparece na conversa. Em um e-mail (.eml), mostra o corpo,
+ * não os cabeçalhos técnicos. O modelo continua recebendo o arquivo inteiro.
+ */
+export function previaDoTexto(texto: string): string {
+  const t = texto.replace(/\r\n/g, "\n").trim();
+  const corte = t.indexOf("\n\n");
+  const cabecalho = corte > 0 ? t.slice(0, corte) : "";
+  const eEmail = /^(From|To|Date|Subject):/im.test(cabecalho) && cabecalho.split("\n").every((l) => /^[A-Za-z-]+:\s|^\s/.test(l));
+  const corpo = eEmail ? t.slice(corte).trim() : t;
+  return corpo.length > 320 ? `${corpo.slice(0, 320).trimEnd()}…` : corpo;
 }

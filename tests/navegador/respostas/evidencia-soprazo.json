@@ -1,16 +1,15 @@
 {
   "legivel": true,
   "tipo_registro": "email",
-  "transcricao": "De: João <joao@abcsoftware.example> — Para: André <andre@aurora.example> — Data: Tue, 25 Aug 2026 11:02:00 -0300 — Assunto: Re: Cadastro de fornecedores para o teste da Aurora\n\nAndré, só reforçando: preciso da planilha dos fornecedores autorizados até quinta, 27/08, às 12h.\n\nObrigado,\nJoão",
-  "assunto": "planilha_fornecedores_aurora",
-  "trecho": "André, só reforçando: preciso da planilha dos fornecedores autorizados até quinta, 27/08, às 12h.",
+  "transcricao": "De: João <joao@zsoftware.example>\nPara: André <andre@clientea.example>\nData: Tue, 25 Aug 2026 11:02:00 -0300\nAssunto: Re: Cadastro de fornecedores para o teste do Cliente A\n\nAndré, só reforçando: preciso da planilha dos fornecedores autorizados até quinta, 27/Ago, às 12h.\n\nObrigado,\nJoão",
+  "assunto": "planilha_fornecedores_cliente_a",
+  "trecho": "André, só reforçando: preciso da planilha dos fornecedores autorizados até quinta, 27/Ago, às 12h.",
   "mostra_prazo": true,
   "mostra_impacto": false,
   "momento": "antes_do_prazo",
   "momento_base": "data_visivel",
-  "momento_detalhe": "O cabeçalho do e-mail traz a data Tue, 25 Aug 2026 11:02:00 -0300, terça, dois dias antes do prazo de quinta, 27/08, 12h.",
-  "comprova": "O registro mostra um e-mail de João para André, em terça, 25/08/2026, 11h02, reforçando que a planilha dos fornecedores autorizados deveria chegar até quinta, 27/08, às 12h.",
-  "nao_comprova": "Não explica o que dependia da planilha: não cita o cadastro pela Engenharia na sexta nem a remarcação do teste de segunda. Também não permite confirmar entrega ou leitura pelo André.",
-  "conclusao": "so_prazo",
-  "mensagem": "Li o e-mail de terça, 25/08, 11h02, de você para o André: \"André, só reforçando: preciso da planilha dos fornecedores autorizados até quinta, 27/08, às 12h.\" Ele comprova que você reforçou o prazo dois dias antes do vencimento. Não traz o que dependia da planilha, ou seja, o cadastro pela Engenharia na sexta e o teste de segunda."
+  "momento_detalhe": "O cabeçalho do e-mail traz a data de terça, 25/Ago, às 11h02, anterior ao prazo de quinta, 27/Ago, às 12h.",
+  "comprova": "O registro é um e-mail com cabeçalho de João para André, datado de terça, 25/Ago, às 11h02, sobre a planilha de fornecedores autorizados do Cliente A. O texto reforça o prazo de quinta, 27/Ago, às 12h.",
+  "nao_comprova": "O texto não explica o que dependia da planilha: não cita o cadastro pela Engenharia na sexta nem a remarcação do teste de segunda. O registro também não permite confirmar entrega ou leitura pelo André.",
+  "conclusao": "so_prazo"
 }

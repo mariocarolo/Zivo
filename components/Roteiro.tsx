@@ -1,6 +1,6 @@
 "use client";
 
-import { dataComDia } from "@/lib/datas";
+import { dataLongaMaiuscula } from "@/lib/datas";
 import { CAPITULOS, PASSOS, ULTIMO_PASSO, hojeDe, travaDoPasso } from "@/lib/sessao";
 import { useApp } from "./contexto";
 
@@ -38,7 +38,7 @@ export function Roteiro() {
             <span className="roteiro-capitulo">
               Capítulo {passo.capitulo}: {CAPITULOS[passo.capitulo - 1]} ·{" "}
             </span>
-            Evento {s.passo + 1} de {PASSOS.length} · {passo.semanas} · {dataComDia(hojeDe(s))}
+            Evento {s.passo + 1} de {PASSOS.length} · {passo.semanas} · {dataLongaMaiuscula(hojeDe(s))}
           </p>
           <h1>{passo.titulo}</h1>
           <p className="roteiro-guia">{passo.guia}</p>

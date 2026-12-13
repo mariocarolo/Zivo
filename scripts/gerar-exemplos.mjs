@@ -2,7 +2,9 @@
 // Uso: node scripts/gerar-exemplos.mjs   (requer Playwright instalado no ambiente)
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
-const require = createRequire(import.meta.url);
+import { execSync } from "node:child_process";
+// O Playwright vem instalado globalmente no ambiente; não é dependência do projeto.
+const require = createRequire(`${execSync("npm root -g").toString().trim()}/`);
 const { chromium } = require("playwright");
 
 const pagina = ({ data, texto, hora }) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
@@ -22,21 +24,21 @@ body{width:603px;background:#0b141a;font-family:-apple-system,"Helvetica Neue",H
 const exemplos = [
   {
     arquivo: "whatsapp-terca.png",
-    data: "25 de agosto de 2026",
+    data: "terça-feira, 25/Ago",
     hora: "19:12",
-    texto: "André, preciso da planilha de fornecedores até quinta ao meio-dia. Sem ela, não conseguimos cadastrar os fornecedores na sexta para você testar o pedido na segunda.",
+    texto: "André, preciso da planilha de fornecedores até quinta, às 12h. Sem ela, não conseguimos cadastrar os fornecedores na sexta para você testar o pedido na segunda.",
   },
   {
     arquivo: "whatsapp-depois-do-prazo.png",
-    data: "27 de agosto de 2026",
+    data: "quinta-feira, 27/Ago",
     hora: "16:40",
     texto: "André, sem a planilha a Engenharia não consegue cadastrar os fornecedores amanhã e vamos ter que remarcar o teste de segunda.",
   },
   {
     arquivo: "whatsapp-outro-cliente.png",
-    data: "18 de agosto de 2026",
+    data: "terça-feira, 18/Ago",
     hora: "10:26",
-    texto: "Carla, preciso da lista de centros de custo da Cobalto até quinta. Sem ela, não conseguimos configurar os aprovadores na sexta para vocês testarem na segunda.",
+    texto: "Paula, preciso da lista de aprovadores do Cliente P até quinta. Sem ela, não conseguimos configurar o fluxo de aprovação na sexta para vocês testarem na segunda.",
   },
 ];
 
@@ -53,14 +55,14 @@ await b.close();
 writeFileSync(
   "public/exemplos/email-so-prazo.eml",
   [
-    "From: =?UTF-8?Q?Jo=C3=A3o?= <joao@abcsoftware.example>",
-    "To: =?UTF-8?Q?Andr=C3=A9?= <andre@aurora.example>",
+    "From: =?UTF-8?Q?Jo=C3=A3o?= <joao@zsoftware.example>",
+    "To: =?UTF-8?Q?Andr=C3=A9?= <andre@clientea.example>",
     "Date: Tue, 25 Aug 2026 11:02:00 -0300",
-    "Subject: Re: Cadastro de fornecedores para o teste da Aurora",
+    "Subject: Re: Cadastro de fornecedores para o teste do Cliente A",
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8",
     "",
-    "André, só reforçando: preciso da planilha dos fornecedores autorizados até quinta, 27/08, às 12h.",
+    "André, só reforçando: preciso da planilha dos fornecedores autorizados até quinta, 27/Ago, às 12h.",
     "",
     "Obrigado,",
     "João",

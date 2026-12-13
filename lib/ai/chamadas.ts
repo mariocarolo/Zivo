@@ -10,7 +10,7 @@ import {
   type AnaliseEvidencia,
   type EntradaEvidencia,
   type FatosEmail,
-  type LeituraAurora,
+  type LeituraCasoA,
   type RespostaEvidencia,
   type RespostaRegistro,
   type RespostaRevisao,
@@ -118,7 +118,7 @@ async function gerar<T>(
 
 const semEspacos = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
-export async function lerEvidencia(entrada: EntradaEvidencia, leitura: LeituraAurora): Promise<RespostaEvidencia> {
+export async function lerEvidencia(entrada: EntradaEvidencia, leitura: LeituraCasoA): Promise<RespostaEvidencia> {
   const conteudo: Anthropic.ContentBlockParam[] =
     entrada.tipo === "imagem"
       ? [
@@ -141,7 +141,7 @@ export async function lerEvidencia(entrada: EntradaEvidencia, leitura: LeituraAu
   return { analise, conclusao, divergiu, trechoConfere, ajustada, modelo, ms };
 }
 
-export async function revisarEmail(corpo: string, leitura: LeituraAurora): Promise<RespostaRevisao> {
+export async function revisarEmail(corpo: string, leitura: LeituraCasoA): Promise<RespostaRevisao> {
   const { dados, modelo, ms } = await gerar<RevisaoEmail>(
     sistemaRevisao(leitura),
     [{ type: "text", text: `Rascunho do João, entre as marcas <rascunho>:\n\n<rascunho>\n${corpo}\n</rascunho>` }],
@@ -151,7 +151,7 @@ export async function revisarEmail(corpo: string, leitura: LeituraAurora): Promi
   const bruta: RevisaoEmail = dados.pronto_para_enviar
     ? { ...dados, email_proposto: corpo, mudancas: [], proposto: dados.original }
     : { ...dados, email_proposto: dados.email_proposto.trim() || corpo };
-  // Validação em código: nenhuma frase do modelo sobre a Aurora nem sobre a causa do atraso chega ao João.
+  // Validação em código: nenhuma frase do modelo sobre o Cliente A nem sobre a causa do atraso chega ao João.
   const { revisao, ajustada } = validarRevisao(bruta, corpo);
   if (ajustada) console.error("[ia] revisao: frase retirada pela validacao");
   return { revisao, ajustada, modelo, ms };

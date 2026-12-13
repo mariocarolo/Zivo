@@ -1,65 +1,67 @@
 "use client";
 
 import { dataComDia, dataCurta, diasUteisEntre, hora, pct } from "@/lib/datas";
-import { aceite, prazos } from "@/lib/kpi";
+import { prazos } from "@/lib/kpi";
 import {
-  EMAILS_AURORA,
-  EMAILS_BOSSA_RELATORIO,
-  EMAILS_BOSSA_USO,
+  DESTINATARIO_BRUNO,
+  EMAILS_ADOCAO,
+  EMAILS_CLIENTE_A,
+  ENVIO_AO_BRUNO,
+  ETAPAS,
   FILA_ENGENHARIA,
   FONTES,
-  HABILITADOS_BOSSA,
+  HABILITADOS_CLIENTE_B,
   JANELAS_USO,
-  NIVEL_ROTULO,
+  META_ADOCAO,
   O_QUE_E_TESTAR,
-  PESSOAS,
   PLANILHAS,
-  TREINAMENTOS,
-  MARCOS,
+  REMETENTE_JOAO,
+  nomeDaEtapa,
+  prazoDaEtapa,
   type Cliente,
   type FonteId,
 } from "@/lib/records";
-import { ORIGEM_DO_REGISTRO, fatosAurora, resumoParaMaria } from "@/lib/fatos";
-import { evidenciaDecisiva, momento } from "@/lib/sessao";
+import { ROTULO_DO_REGISTRO, fatosClienteA, resumoParaMaria } from "@/lib/fatos";
+import { evidenciaDecisiva } from "@/lib/sessao";
 import { CartaEmail, Gaveta, Situacao } from "./base";
 import { useApp } from "./contexto";
+import { Origem } from "./Evidencia";
 
 function Cronograma({ cliente }: { cliente: Cliente }) {
   const { hoje } = useApp();
-  const marcos = MARCOS.filter((m) => m.cliente === cliente);
+  const etapas = ETAPAS.filter((e) => e.cliente === cliente);
   const p = PLANILHAS[cliente];
   const feito = (data: string) => data.slice(0, 10) <= hoje;
-  const vencidos = prazos(hoje).porCliente[cliente];
+  const vencidas = prazos(hoje).porCliente[cliente];
   return (
     <>
-      <p className="nota">{O_QUE_E_TESTAR}</p>
-      <h3>Marcos combinados com o cliente</h3>
+      <h3>Etapas combinadas com o cliente</h3>
       <div className="tabela-rolagem">
         <table className="tabela">
           <thead>
             <tr>
-              <th scope="col">Marco</th>
-              <th scope="col">Combinado</th>
+              <th scope="col">Etapa</th>
+              <th scope="col">Prazo</th>
               <th scope="col">Realizado</th>
               <th scope="col">Situação</th>
             </tr>
           </thead>
           <tbody>
-            {marcos.map((m) => {
-              const ok = feito(m.realizado);
-              const naData = m.realizado <= m.combinado;
+            {etapas.map((e) => {
+              const ok = feito(e.realizado);
+              const noPrazo = e.realizado <= prazoDaEtapa(e);
               return (
-                <tr key={m.id}>
-                  <th scope="row">{m.nome}</th>
-                  <td data-rotulo="Combinado">{dataCurta(m.combinado)}</td>
-                  <td data-rotulo="Realizado">{ok ? dataCurta(m.realizado) : "ainda não aconteceu"}</td>
+                <tr key={e.id}>
+                  <th scope="row">{nomeDaEtapa(e)}</th>
+                  <td data-rotulo="Prazo">{dataCurta(prazoDaEtapa(e))}</td>
+                  <td data-rotulo="Realizado">{ok ? dataCurta(e.realizado) : "ainda não aconteceu"}</td>
                   <td>
                     {!ok ? (
-                      <Situacao tipo="neutro">Previsto</Situacao>
-                    ) : naData ? (
-                      <Situacao tipo="ok">Na data</Situacao>
+                      <Situacao tipo="neutro">Prevista</Situacao>
+                    ) : noPrazo ? (
+                      <Situacao tipo="ok">No prazo</Situacao>
                     ) : (
-                      <Situacao tipo="atencao">{diasUteisEntre(m.combinado, m.realizado)} dias úteis depois</Situacao>
+                      <Situacao tipo="atencao">{diasUteisEntre(prazoDaEtapa(e), e.realizado)} dias úteis depois</Situacao>
                     )}
                   </td>
                 </tr>
@@ -68,16 +70,18 @@ function Cronograma({ cliente }: { cliente: Cliente }) {
           </tbody>
         </table>
       </div>
-      {vencidos && (
+      {vencidas && (
         <p className="nota">
-          Até {dataCurta(hoje)}: {vencidos.num} de {vencidos.den} marcos vencidos concluídos na data combinada.
+          Até {dataCurta(hoje)}: {vencidas.num} de {vencidas.den} etapas com prazo vencido concluídas dentro do prazo.
         </p>
       )}
-      {marcos.filter((m) => m.remarcacao && feito(m.realizado)).map((m) => (
-        <p key={m.id} className="nota">
-          <strong>Motivo da remarcação do teste:</strong> {m.remarcacao!.motivo}
-        </p>
-      ))}
+      {etapas
+        .filter((e) => e.remarcacao && feito(e.realizado))
+        .map((e) => (
+          <p key={e.id} className="nota">
+            <strong>Remarcação registrada na etapa {e.numero}:</strong> {e.remarcacao!.motivo} O prazo considerado no indicador continua sendo {dataCurta(prazoDaEtapa(e))}.
+          </p>
+        ))}
 
       <h3>Planilha de fornecedores autorizados</h3>
       <dl className="fatos">
@@ -110,45 +114,12 @@ function Cronograma({ cliente }: { cliente: Cliente }) {
         <div>
           <dt>Teste do pedido de compra</dt>
           <dd>
-            combinado para {dataComDia(p.testeCombinado)}
+            marcado para {dataComDia(p.testeCombinado)}
             {feito(p.testeRealizado) ? (p.testeRealizado === p.testeCombinado ? "; aconteceu na data" : `; aconteceu na ${dataComDia(p.testeRealizado)}`) : ""}
           </dd>
         </div>
       </dl>
-    </>
-  );
-}
-
-function Entregas({ cliente }: { cliente: Cliente }) {
-  const { hoje } = useApp();
-  const lista = aceite(hoje).entregas.filter((e) => e.cliente === cliente);
-  if (!lista.length) return <p className="nota">Nenhuma entrega da {cliente === "aurora" ? "Aurora" : "Bossa"} foi revisada até {dataCurta(hoje)}.</p>;
-  return (
-    <>
-      <p className="nota">Entrega é o que o cliente confere e aceita, como um relatório ou um roteiro de teste.</p>
-      <ul className="lista-registros">
-        {lista.map((e) => (
-          <li key={e.id}>
-            <p className="registro-titulo">
-              {e.nome}
-              {e.aceitaNaPrimeira ? <Situacao tipo="ok">Aceita na primeira revisão</Situacao> : <Situacao tipo="atencao">Devolvida na primeira revisão</Situacao>}
-            </p>
-            <p className="registro-meta">Revisada pelo cliente em {dataCurta(e.revisao)}</p>
-            {e.devolucao && (
-              <div className="devolucao">
-                <p>
-                  <strong>Motivo da devolução:</strong> {e.devolucao.motivo}
-                </p>
-                <p>
-                  <strong>Requisito original</strong> ({e.devolucao.origemRequisito}):
-                </p>
-                <blockquote>{e.devolucao.requisitoOriginal}</blockquote>
-                <p>O centro de custo já estava no requisito combinado. Não foi um pedido novo do cliente. Aceita em {dataCurta(e.devolucao.aceitaEm)}, depois da correção.</p>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+      <p className="nota">{O_QUE_E_TESTAR}</p>
     </>
   );
 }
@@ -160,8 +131,8 @@ function Uso() {
   return (
     <>
       <p className="nota">
-        Conta quem enviou pelo menos um pedido de compra real pelo sistema. Fazer login ou participar de treinamento não conta. Base: {HABILITADOS_BOSSA} pessoas
-        habilitadas na Bossa.
+        Conta quem enviou pelo menos um pedido de compra real em 14 dias. Login e presença em treinamento não contam. Base: {HABILITADOS_CLIENTE_B} usuários habilitados
+        no Cliente B. Meta acordada com o cliente: {META_ADOCAO}%.
       </p>
       {fechadas.map((j, i) => (
         <section key={j.id}>
@@ -169,41 +140,17 @@ function Uso() {
             {i + 1}ª medição: {dataCurta(j.inicio)} a {dataCurta(j.fim)}
           </h3>
           <p className="numero-destaque">
-            {j.enviaramPedido} de {HABILITADOS_BOSSA} enviaram um pedido de compra <span>({pct(j.enviaramPedido, HABILITADOS_BOSSA)})</span>
+            {j.enviaramPedido} de {HABILITADOS_CLIENTE_B} realizaram um pedido de compra <span>({pct(j.enviaramPedido, HABILITADOS_CLIENTE_B)})</span>
           </p>
           <p className="nota">
-            {j.fizeramLogin} de {HABILITADOS_BOSSA} fizeram login no período. Login não entra na conta.
+            {j.fizeramLogin} de {HABILITADOS_CLIENTE_B} fizeram login no período. Login não entra na conta.
           </p>
-          <div className="tabela-rolagem">
-            <table className="tabela">
-              <thead>
-                <tr>
-                  <th scope="col">Área</th>
-                  <th scope="col">Habilitadas</th>
-                  <th scope="col">Enviaram pedido</th>
-                </tr>
-              </thead>
-              <tbody>
-                {j.porArea.map((a) => (
-                  <tr key={a.area}>
-                    <th scope="row">{a.area}</th>
-                    <td data-rotulo="Habilitadas">{a.habilitados}</td>
-                    <td data-rotulo="Enviaram pedido">
-                      {a.enviaram} de {a.habilitados}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </section>
       ))}
-      {fechadas.length > 1 && (
-        <p className="nota">
-          Entre as duas medições houve a segunda turma de treinamento, em 20/10. O aumento veio depois dela. A exportação não mostra quanto do aumento se deve ao
-          treinamento.
-        </p>
-      )}
+      <p className="nota">
+        O Cliente B enviou o comunicado geral aos usuários em 14/Out, antes de a primeira medição fechar. Os dados mostram a sequência dos fatos, não quanto da
+        utilização se deve ao comunicado.
+      </p>
     </>
   );
 }
@@ -211,20 +158,19 @@ function Uso() {
 function Conteudo({ id }: { id: FonteId }) {
   const { s } = useApp();
   switch (id) {
-    case "emails-aurora":
+    case "emails-cliente-a":
       return (
         <>
-          <p className="nota">Somente leitura. São os três e-mails que o agente leu antes de falar com o João.</p>
-          {EMAILS_AURORA.map((e, i) => (
-            <CartaEmail key={e.id} email={e} ordem={i + 1} total={EMAILS_AURORA.length} />
+          {EMAILS_CLIENTE_A.map((e, i) => (
+            <CartaEmail key={e.id} email={e} ordem={i + 1} total={EMAILS_CLIENTE_A.length} />
           ))}
-          <p className="nota">Prazo combinado para a planilha: quinta, 27/08, às 12h. Só o terceiro e-mail explica o que dependia do prazo, e ele foi enviado às 14h05.</p>
+          <p className="nota">Prazo da planilha: quinta, 27/Ago, às 12h. Só o terceiro e-mail explica o que dependia do prazo, e ele foi enviado às 14h05.</p>
         </>
       );
-    case "cronograma-aurora":
-      return <Cronograma cliente="aurora" />;
-    case "cronograma-bossa":
-      return <Cronograma cliente="bossa" />;
+    case "cronograma-a":
+      return <Cronograma cliente="a" />;
+    case "cronograma-b":
+      return <Cronograma cliente="b" />;
     case "fila-engenharia": {
       const m = FILA_ENGENHARIA.mensagem;
       return (
@@ -256,108 +202,24 @@ function Conteudo({ id }: { id: FonteId }) {
         </>
       );
     }
-    case "entregas-aurora":
-      return <Entregas cliente="aurora" />;
-    case "entregas-bossa":
-      return <Entregas cliente="bossa" />;
-    case "emails-bossa-relatorio":
+    case "emails-adocao":
       return (
         <>
-          {EMAILS_BOSSA_RELATORIO.map((e, i) => (
-            <CartaEmail key={e.id} email={e} ordem={i + 1} total={EMAILS_BOSSA_RELATORIO.length} />
+          <p className="nota">O João escreveu por iniciativa própria, depois do treinamento presencial de 13/Out. O agente não havia sugerido essa ação.</p>
+          {EMAILS_ADOCAO.map((e, i) => (
+            <CartaEmail key={e.id} email={e} ordem={i + 1} total={EMAILS_ADOCAO.length} />
           ))}
         </>
       );
-    case "emails-bossa-uso":
-      return (
-        <>
-          <p className="nota">O João escreveu antes de a primeira medição fechar, em 16/10, e sem aviso do agente.</p>
-          {EMAILS_BOSSA_USO.map((e, i) => (
-            <CartaEmail key={e.id} email={e} ordem={i + 1} total={EMAILS_BOSSA_USO.length} />
-          ))}
-        </>
-      );
-    case "convite-treinamento": {
-      const t = TREINAMENTOS.segundo;
-      return (
-        <>
-          <dl className="fatos">
-            <div>
-              <dt>Evento</dt>
-              <dd>{t.titulo}</dd>
-            </div>
-            <div>
-              <dt>Quando</dt>
-              <dd>
-                {dataComDia(t.quando)}, das {hora(t.quando)} às {hora(t.fim)}
-              </dd>
-            </div>
-            <div>
-              <dt>Organizador</dt>
-              <dd>{t.organizador}</dd>
-            </div>
-            <div>
-              <dt>Convite enviado</dt>
-              <dd>
-                {dataComDia(t.enviadoEm)}, às {hora(t.enviadoEm)}
-              </dd>
-            </div>
-            <div>
-              <dt>Convidados</dt>
-              <dd>{t.convidados} pessoas de Operações, Comercial e outras áreas que não participaram em 30/09</dd>
-            </div>
-            {momento(s) >= 6 && (
-              <div>
-                <dt>Presença</dt>
-                <dd>
-                  {t.presentes} de {t.convidados} convidados
-                </dd>
-              </div>
-            )}
-          </dl>
-          <p className="email-corpo">{t.descricao}</p>
-          <p className="nota">
-            Primeira turma: {dataCurta(TREINAMENTOS.primeiro.quando)}, com {TREINAMENTOS.primeiro.presentes} das {TREINAMENTOS.primeiro.habilitados} pessoas habilitadas.
-          </p>
-        </>
-      );
-    }
-    case "uso-bossa":
+    case "uso-cliente-b":
       return <Uso />;
-    case "rh-joao":
-      return (
-        <dl className="fatos">
-          <div>
-            <dt>Cargo</dt>
-            <dd>{PESSOAS.joao.cargo}</dd>
-          </div>
-          {s.persona !== "joao" && (
-            <div>
-              <dt>Nível</dt>
-              <dd>{NIVEL_ROTULO[PESSOAS.joao.nivel]}</dd>
-            </div>
-          )}
-          <div>
-            <dt>Gestora</dt>
-            <dd>
-              {PESSOAS.maria.nome}, {PESSOAS.maria.cargo} ({PESSOAS.maria.diretos} pessoas na equipe)
-            </dd>
-          </div>
-          <div>
-            <dt>Na ABC desde</dt>
-            <dd>{dataCurta(PESSOAS.joao.desde)}/2024</dd>
-          </div>
-        </dl>
-      );
-    case "email-bossa-enviado": {
+    case "email-cliente-b-enviado": {
       const env = s.rascunho.enviado;
       if (!env) return <p className="nota">Nenhum e-mail ao Bruno foi enviado nesta sessão.</p>;
       return (
         <>
           <p className="nota">Envio simulado. Nenhum e-mail real saiu desta demonstração.</p>
-          <CartaEmail
-            email={{ id: "bossa-enviado", de: "João · ABC Software", para: "Bruno · Compras da Bossa", quando: "2026-09-14T10:20", assunto: env.assunto, corpo: env.corpo }}
-          />
+          <CartaEmail email={{ id: "cliente-b-enviado", de: REMETENTE_JOAO, para: DESTINATARIO_BRUNO, quando: ENVIO_AO_BRUNO, assunto: env.assunto, corpo: env.corpo }} />
         </>
       );
     }
@@ -366,37 +228,46 @@ function Conteudo({ id }: { id: FonteId }) {
       if (s.persona !== "joao") {
         return (
           <>
-            <p className="nota">{ORIGEM_DO_REGISTRO}</p>
-            <h3>Resumo do registro</h3>
-            <blockquote>{resumoParaMaria(fatosAurora(s))}</blockquote>
-            <p className="nota">O arquivo original e o conteúdo da conversa ficam só com o João. Este resumo é o texto que ele viu antes de o relatório chegar a você.</p>
+            <p className="nota">{ROTULO_DO_REGISTRO}</p>
+            <blockquote>{resumoParaMaria(fatosClienteA(s))}</blockquote>
+            <p className="nota">O arquivo e o conteúdo da conversa ficam só com o João.</p>
           </>
         );
       }
-      const e = evidenciaDecisiva(s);
-      if (!e) return <p className="nota">Nenhum registro anexado mudou a leitura do caso.</p>;
+      const e = evidenciaDecisiva(s) ?? s.evidencias[s.evidencias.length - 1];
+      if (!e) return <p className="nota">Nenhum registro anexado.</p>;
+      const a = e.resposta.analise;
       return (
         <>
-          <p className="nota">Registro que você anexou na conversa privada com o agente. A Maria não vê este arquivo nem o trecho abaixo; ela lê só o resumo.</p>
-          {e.miniatura && <img className="anexo-imagem" src={e.miniatura} alt={`Miniatura do registro anexado: ${e.nome}`} />}
-          <h3>Trecho citado pelo modelo</h3>
-          <blockquote>{e.resposta.analise.trecho || "Sem trecho citado."}</blockquote>
+          <p className="nota">A Maria não vê este arquivo nem o trecho abaixo. Ela lê só o resumo.</p>
+          {e.miniatura ? <img className="anexo-imagem" src={e.miniatura} alt={`Miniatura do registro anexado: ${e.nome}`} /> : e.previa && <pre className="anexo-texto">{e.previa}</pre>}
+          <Origem gravada={e.gravada} ms={e.resposta.ms} />
+          <h3>Trecho que importa</h3>
+          <blockquote>{a.trecho || "Sem trecho citado."}</blockquote>
+          {e.resposta.trechoConfere === false && <p className="nota">O trecho citado não aparece literalmente no arquivo. Confira no original.</p>}
           <dl className="fatos">
-            <div>
-              <dt>Quando foi enviado</dt>
-              <dd>{e.resposta.analise.momento_detalhe}</dd>
-            </div>
-            <div>
-              <dt>O que mostra</dt>
-              <dd>{e.resposta.analise.comprova}</dd>
-            </div>
-            <div>
-              <dt>O que não mostra</dt>
-              <dd>{e.resposta.analise.nao_comprova}</dd>
-            </div>
+            {a.momento_detalhe && (
+              <div>
+                <dt>Quando</dt>
+                <dd>{a.momento_detalhe}</dd>
+              </div>
+            )}
+            {a.comprova && (
+              <div>
+                <dt>O que mostra</dt>
+                <dd>{a.comprova}</dd>
+              </div>
+            )}
+            {a.nao_comprova && (
+              <div>
+                <dt>O que não mostra</dt>
+                <dd>{a.nao_comprova}</dd>
+              </div>
+            )}
           </dl>
+          {e.resposta.divergiu && <p className="nota">O modelo e a regra do protótipo divergiram neste registro. Valeu a conclusão mais conservadora.</p>}
           <h3>O que a Maria lê</h3>
-          <blockquote>{resumoParaMaria(fatosAurora(s))}</blockquote>
+          <blockquote>{resumoParaMaria(fatosClienteA(s))}</blockquote>
         </>
       );
     }
@@ -406,7 +277,7 @@ function Conteudo({ id }: { id: FonteId }) {
 export function GavetaFontes() {
   const { s, fonte, fecharFonte } = useApp();
   const base = fonte ? FONTES[fonte] : null;
-  const meta = base && fonte === "evidencia-anexada" && s.persona !== "joao" ? { ...base, titulo: "Resumo do registro enviado pelo João" } : base;
+  const meta = base && fonte === "evidencia-anexada" && s.persona !== "joao" ? { ...base, titulo: "Resumo do registro apresentado pelo João" } : base;
   return (
     <Gaveta aberta={!!fonte} aoFechar={fecharFonte} titulo={meta?.titulo ?? ""} sobretitulo={meta?.sistema}>
       {meta?.ficticia && <p className="aviso-ficticio">{meta.ficticia}</p>}

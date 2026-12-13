@@ -7,9 +7,9 @@ const titulo = Newsreader({ subsets: ["latin"], weight: ["400", "500"], style: [
 const texto = Instrument_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--fonte-texto", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "ABC Software · Performance contínua (demonstração)",
+  title: "Z Software · Performance contínua com Zivo (demonstração)",
   description:
-    "Protótipo com dados fictícios: um agente lê um evento de trabalho, pergunta antes de concluir, apoia a próxima entrega parecida e leva à gestora o que ela precisa para decidir o que delegar.",
+    "Protótipo com dados fictícios: um agente dá feedback no momento do trabalho, reconhece a iniciativa do colaborador e leva à gestora e à liderança o que elas precisam para decidir.",
   robots: { index: false, follow: false },
 };
 

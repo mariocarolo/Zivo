@@ -1,7 +1,7 @@
 {
   "pronto_para_enviar": true,
-  "resumo": "O rascunho já diz o que enviar, o prazo de quinta, 17/09, às 12h, e o que depende da planilha (importação na sexta e teste na segunda), então pode ser enviado como está.",
-  "email_proposto": "Bruno, poderia por favor nos enviar a planilha de fornecedores até quinta, 17/09, às 12h? O time de Engenharia reservou a sexta, 18/09, para importar, e o teste está marcado para segunda, 21/09. Obrigado. João",
+  "resumo": "O rascunho já diz o que enviar, o prazo de quinta, 17/Set, às 12h, e o que depende da planilha, então pode ser enviado como está.",
+  "email_proposto": "Bruno, poderia por favor nos enviar a planilha de fornecedores até quinta, 17/Set, às 12h? O time de Engenharia reservou a sexta, 18/Set, para importar os dados, e o teste está marcado para segunda, 21/Set. Obrigado. João",
   "mudancas": [],
   "tom": {
     "tem_observacao": false,
@@ -11,13 +11,13 @@
   },
   "original": {
     "prazo": "correto",
-    "data_citada": "quinta, 17/09, às 12h",
+    "data_citada": "quinta, 17/Set, às 12h",
     "impacto": "presente",
     "pedido": "claro"
   },
   "proposto": {
     "prazo": "correto",
-    "data_citada": "quinta, 17/09, às 12h",
+    "data_citada": "quinta, 17/Set, às 12h",
     "impacto": "presente",
     "pedido": "claro"
   }

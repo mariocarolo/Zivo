@@ -8,6 +8,7 @@ import { useApp } from "./contexto";
 const OBJETIVOS: MedidaPiloto["objetivo"][] = ["Experiência do colaborador", "Eficiência operacional", "Qualidade das decisões sobre pessoas"];
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+const numero = (n: number) => ["Nenhum", "Um", "Dois", "Três", "Quatro", "Cinco"][n] ?? String(n);
 
 /** Perspectiva de CEO e CHRO: poucos sinais agregados, um padrão organizacional e como medir o piloto. */
 export function PainelLideranca() {
@@ -15,25 +16,24 @@ export function PainelLideranca() {
   const v = lideranca(s);
   const t = v.total;
   const medidas = medidasPiloto(s);
-  const aplicaram = v.aplicacao.semApoio + v.aplicacao.comApoio;
+  const a = v.aplicacao;
 
   return (
     <div className="painel painel-lideranca">
       <header className="painel-topo">
         <h2>Implantação: visão da liderança</h2>
         <p>
-          <span className="privado">CEO e CHRO</span> {t.pessoas} pessoas em {v.equipes.length} equipes, situação em 30/10. Dados agregados e fictícios. Não há ranking, nota
-          nem previsão sobre pessoas.
+          <span className="privado">CEO e CHRO</span> {t.pessoas} pessoas em {v.equipes.length} equipes, situação em 30/Out. Dados agregados, sem ranking e sem nota.
         </p>
       </header>
 
       <ul className="lideranca-sinais" aria-label="Sinais da área">
         <li>
           <p className="sinal-rotulo">Prontidão para mais responsabilidade</p>
-          <p className="sinal-valor">{t.delegacao}</p>
+          <p className="sinal-valor">{t.autonomia}</p>
           <p>
-            {t.delegacao === 1 ? "proposta de delegação aguarda" : "propostas de delegação aguardam"} a decisão do gestor.
-            {v.delegacoesDecididas > 0 && ` ${plural(v.delegacoesDecididas, "delegação já foi decidida", "delegações já foram decididas")} nesta quinzena.`}
+            {t.autonomia === 1 ? "proposta de mais autonomia aguarda" : "propostas de mais autonomia aguardam"} a decisão do gestor.
+            {v.autonomiasDecididas > 0 && ` ${plural(v.autonomiasDecididas, "ampliação de autonomia já foi decidida", "ampliações de autonomia já foram decididas")} nesta quinzena.`}
           </p>
         </li>
         <li>
@@ -51,11 +51,12 @@ export function PainelLideranca() {
         <li>
           <p className="sinal-rotulo">Progresso depois do feedback</p>
           <p className="sinal-valor">
-            {aplicaram} de {v.aplicacao.total}
+            {a.aplicaram} de {a.total}
           </p>
           <p>
-            aplicaram o feedback na entrega comparável seguinte: {v.aplicacao.semApoio} sem apoio e {v.aplicacao.comApoio} com apoio da IA. {v.aplicacao.naoAplicou} não
-            aplicaram e {v.aplicacao.semEvidencia} não têm evidência suficiente.
+            colaboradores aplicaram o feedback na oportunidade comparável seguinte.{" "}
+            {a.aindaApresentam === 1 ? "Um ainda apresenta" : `${numero(a.aindaApresentam)} ainda apresentam`} a dificuldade e{" "}
+            {a.semEvidencia === 1 ? "um não tem" : `${numero(a.semEvidencia).toLowerCase()} não têm`} evidências suficientes para uma conclusão.
           </p>
         </li>
         <li>
@@ -91,7 +92,7 @@ export function PainelLideranca() {
             </tbody>
           </table>
         </div>
-        <p className="nota">A linha da Maria é a mesma visão que ela vê. As outras três equipes são fictícias. A tabela mostra onde há decisões esperando, não um ranking de equipes.</p>
+        <p className="nota">A linha da Maria é a mesma visão que ela vê. A tabela mostra onde há decisões esperando, não um ranking de equipes.</p>
       </details>
 
       <section className="gargalo" aria-labelledby="gargalo-titulo">
@@ -102,35 +103,36 @@ export function PainelLideranca() {
           <strong>Recomendação:</strong> {PROPOSTA.recomendacao}
         </p>
         <details>
-          <summary>Ver os {ATRASOS.length} atrasos</summary>
+          <summary>Ver os {ATRASOS.length} atrasos de implantação</summary>
           <div className="tabela-rolagem">
             <table className="tabela">
               <thead>
                 <tr>
                   <th scope="col">Cliente</th>
                   <th scope="col">Equipe</th>
-                  <th scope="col">Marco atrasado</th>
+                  <th scope="col">Etapa atrasada</th>
                   <th scope="col">Dias úteis</th>
                   <th scope="col">Aguardava importação pela Engenharia</th>
                 </tr>
               </thead>
               <tbody>
-                {ATRASOS.map((a) => (
-                  <tr key={a.cliente}>
-                    <th scope="row">{a.cliente}</th>
-                    <td data-rotulo="Equipe">{a.gestor}</td>
-                    <td data-rotulo="Marco">{a.marco}</td>
-                    <td data-rotulo="Dias úteis">{a.diasUteis}</td>
-                    <td data-rotulo="Aguardava a Engenharia">{a.aguardavaEngenharia ? "Sim" : "Não"}</td>
+                {ATRASOS.map((x) => (
+                  <tr key={x.cliente}>
+                    <th scope="row">{x.cliente}</th>
+                    <td data-rotulo="Equipe">{x.gestor}</td>
+                    <td data-rotulo="Etapa">{x.etapa}</td>
+                    <td data-rotulo="Dias úteis">{x.diasUteis}</td>
+                    <td data-rotulo="Aguardava a Engenharia">{x.aguardavaEngenharia ? "Sim" : "Não"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="nota">
-            {v.atrasos.aguardavamEngenharia} de {v.atrasos.total}. Dados fictícios. O atraso da Aurora é o do João, e a fila daquela semana está nos registros.
+            São os {v.atrasos.total} atrasos de etapas mais recentes da área, somando as {v.equipes.length} equipes: um conjunto de projetos, não de pessoas. O do Cliente A é
+            o do João.
           </p>
-          <Fontes ids={["fila-engenharia"]} rotulo="Fonte do caso da Aurora" />
+          <Fontes ids={["fila-engenharia"]} />
         </details>
 
         <div className="proposta">
@@ -148,7 +150,7 @@ export function PainelLideranca() {
           </dl>
           {s.proposta ? (
             <p className="decisao-registro" role="status">
-              <strong>Proposta encaminhada para validação.</strong> Ação simulada: nada foi enviado. O agente não muda o processo; ele espera a decisão das duas lideranças.{" "}
+              <strong>Proposta encaminhada para validação.</strong> Ação simulada: nada foi enviado.{" "}
               <button type="button" className="link" onClick={() => mudar((x) => ({ ...x, proposta: false }))}>
                 Desfazer
               </button>
@@ -167,8 +169,7 @@ export function PainelLideranca() {
       <section className="piloto" aria-labelledby="piloto-titulo">
         <h3 id="piloto-titulo">Como um piloto mediria o resultado</h3>
         <p className="nota">
-          Cinco medidas, em três objetivos, comparadas com o processo semestral atual. A demonstração acompanha um caso só: ela mostra o mecanismo, não prova o efeito, e não
-          estima retorno financeiro.
+          Cinco medidas, em três objetivos, comparadas com o processo semestral atual. A demonstração acompanha um caso só: mostra o mecanismo, não prova o efeito.
         </p>
         <div className="piloto-objetivos">
           {OBJETIVOS.map((o) => (

@@ -1,17 +1,17 @@
 /**
  * Validação determinística do texto que o modelo escreve.
  *
- * O modelo extrai fatos e redige explicações. Ele não decide o que a Aurora
+ * O modelo extrai fatos e redige explicações. Ele não decide o que o Cliente A
  * significou, não diz se a leitura do caso mudou e não atribui causa ao atraso:
- * essas conclusões são texto fixo, escolhido por regra (ver `lib/fatos.ts`).
- * As funções abaixo retiram do texto livre do modelo qualquer frase que entre
- * nesses assuntos, antes de a resposta chegar à interface. Valem igualmente
- * para as respostas ao vivo e para as gravadas.
+ * essas conclusões são texto fixo, escolhido por regra (ver `lib/fatos.ts` e
+ * `lib/textos.ts`). As funções abaixo retiram do texto livre do modelo qualquer
+ * frase que entre nesses assuntos, antes de a resposta chegar à interface. Valem
+ * igualmente para as respostas ao vivo e para as gravadas.
  */
 
 import type { AnaliseEvidencia, RevisaoEmail } from "./tipos";
 
-/** Divide em frases sem quebrar abreviações de data como "17/09" ou "12h". */
+/** Divide em frases sem quebrar abreviações de data como "17/Set" ou "12h". */
 export function frases(texto: string): string[] {
   return texto
     .split(/(?<=[.!?…])\s+(?=[\p{Lu}"“(])/u)
@@ -19,8 +19,12 @@ export function frases(texto: string): string[] {
     .filter(Boolean);
 }
 
-/** `\b` não reconhece letras acentuadas: o fim de "André" é marcado pela ausência de outra letra. */
-const MENCIONA_AURORA = /\baurora\b|\bandr[ée](?!\p{L})/iu;
+/**
+ * Menção ao Cliente A ou ao contato dele. "Cliente A" exige o A maiúsculo e isolado,
+ * para não confundir com "ao cliente a planilha". `\b` não reconhece letras acentuadas:
+ * o fim de "André" é marcado pela ausência de outra letra.
+ */
+const MENCIONA_CLIENTE_A = /(?<!\p{L})[Cc]liente A(?![\p{L}\p{N}])|(?<!\p{L})[Aa]ndr[ée](?!\p{L})/u;
 
 /** O modelo afirma se a leitura do caso muda ou não: quem diz isso é a regra em código. */
 const FALA_DA_LEITURA =
@@ -35,34 +39,34 @@ const sem = (texto: string, proibidas: RegExp[]): string =>
     .filter((f) => !proibidas.some((r) => r.test(f)))
     .join(" ");
 
-/** Texto da revisão do e-mail da Bossa: nenhuma frase sobre a Aurora, nenhuma atribuição de causa. */
-export const semAurora = (texto: string): string => sem(texto, [MENCIONA_AURORA, ATRIBUI_CAUSA]);
+/** Texto da revisão do e-mail do Cliente B: nenhuma frase sobre o Cliente A, nenhuma atribuição de causa. */
+export const semClienteA = (texto: string): string => sem(texto, [MENCIONA_CLIENTE_A, ATRIBUI_CAUSA]);
 
-/** Mensagem do modelo sobre o registro anexado: sem veredito sobre a leitura e sem causa do atraso. */
+/** O que o modelo diz que o registro comprova ou não: sem veredito sobre a leitura e sem causa do atraso. */
 export const semVeredito = (texto: string): string => sem(texto, [FALA_DA_LEITURA, ATRIBUI_CAUSA]);
 
 const PORQUE_PADRAO: Record<RevisaoEmail["mudancas"][number]["fonte"], string> = {
-  cronograma_planilha: "O cronograma da Bossa marca o envio da planilha para quinta, 17/09, às 12h.",
-  cronograma_importacao: "A Engenharia reservou a sexta, 18/09, para importar os fornecedores.",
-  cronograma_teste: "O teste com Compras da Bossa está marcado para segunda, 21/09.",
-  papel_do_bruno: "Só a Bossa pode confirmar quais fornecedores autoriza.",
+  cronograma_planilha: "O cronograma do Cliente B marca o envio da planilha para quinta, 17/Set, às 12h.",
+  cronograma_importacao: "A Engenharia reservou a sexta, 18/Set, para importar os fornecedores.",
+  cronograma_teste: "O teste com Compras do Cliente B está marcado para segunda, 21/Set.",
+  papel_do_bruno: "Só o Cliente B pode confirmar quais fornecedores autoriza.",
 };
 
 /**
  * Aplica a validação à revisão. `rascunho` é o texto que o João escreveu: se ele
- * mesmo citou a Aurora no e-mail, a proposta pode manter; se não citou, a proposta
- * não pode introduzir outro cliente em um e-mail para a Bossa.
+ * mesmo citou o Cliente A no e-mail, a proposta pode manter; se não citou, a proposta
+ * não pode introduzir outro cliente em um e-mail para o Cliente B.
  */
 export function validarRevisao(r: RevisaoEmail, rascunho: string): { revisao: RevisaoEmail; ajustada: boolean } {
-  const resumo = semAurora(r.resumo) || (r.pronto_para_enviar ? "O e-mail já diz o que enviar, até quando e o que depende do prazo." : "Veja abaixo o que o Bruno ainda precisa saber para agir.");
+  const resumo = semClienteA(r.resumo) || (r.pronto_para_enviar ? "O e-mail já diz o que enviar, até quando e o que depende do prazo." : "Veja abaixo o que o Bruno ainda precisa saber para agir.");
   const mudancas = r.mudancas.map((m) => ({
     ...m,
-    o_que: semAurora(m.o_que) || "Ajuste no texto",
-    por_que: semAurora(m.por_que) || PORQUE_PADRAO[m.fonte],
+    o_que: semClienteA(m.o_que) || "Ajuste no texto",
+    por_que: semClienteA(m.por_que) || PORQUE_PADRAO[m.fonte],
   }));
-  const proposto = MENCIONA_AURORA.test(rascunho) ? r.email_proposto : sem(r.email_proposto, [MENCIONA_AURORA]) || rascunho;
+  const proposto = MENCIONA_CLIENTE_A.test(rascunho) ? r.email_proposto : sem(r.email_proposto, [MENCIONA_CLIENTE_A]) || rascunho;
   const tom = r.tom.tem_observacao
-    ? { ...r.tom, leitura_possivel: semAurora(r.tom.leitura_possivel), alternativa: semAurora(r.tom.alternativa) }
+    ? { ...r.tom, leitura_possivel: semClienteA(r.tom.leitura_possivel), alternativa: semClienteA(r.tom.alternativa) }
     : r.tom;
   const revisao: RevisaoEmail = { ...r, resumo, mudancas, email_proposto: proposto, tom: tom.tem_observacao && !tom.leitura_possivel ? { tem_observacao: false, trecho: "", leitura_possivel: "", alternativa: "" } : tom };
   const ajustada = JSON.stringify(revisao) !== JSON.stringify(r);
@@ -73,9 +77,9 @@ export function validarRevisao(r: RevisaoEmail, rascunho: string): { revisao: Re
 export function validarAnalise(a: AnaliseEvidencia): { analise: AnaliseEvidencia; ajustada: boolean } {
   const analise: AnaliseEvidencia = {
     ...a,
-    mensagem: semVeredito(a.mensagem) || "O que o registro mostra e o que não mostra está descrito abaixo.",
-    comprova: sem(a.comprova, [ATRIBUI_CAUSA]),
-    nao_comprova: sem(a.nao_comprova, [ATRIBUI_CAUSA]),
+    comprova: semVeredito(a.comprova),
+    nao_comprova: semVeredito(a.nao_comprova),
+    momento_detalhe: semVeredito(a.momento_detalhe),
   };
-  return { analise, ajustada: analise.mensagem !== a.mensagem || analise.comprova !== a.comprova || analise.nao_comprova !== a.nao_comprova };
+  return { analise, ajustada: analise.comprova !== a.comprova || analise.nao_comprova !== a.nao_comprova || analise.momento_detalhe !== a.momento_detalhe };
 }

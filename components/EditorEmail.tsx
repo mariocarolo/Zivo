@@ -1,23 +1,22 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { LIMITES, type FonteRevisao, type RespostaRegistro, type RespostaRevisao } from "@/lib/ai/tipos";
+import { LIMITES, type FatosEmail, type FonteRevisao, type RespostaRegistro, type RespostaRevisao } from "@/lib/ai/tipos";
 import { chamar } from "@/lib/api";
 import { diferencas } from "@/lib/diferencas";
-import type { FonteId } from "@/lib/records";
-import { auroraParaBossa, fatosAurora } from "@/lib/fatos";
 import { MODELO_GRAVADO, REVISAO_GRAVADA, revisaoGravada, valeRevisaoGravada } from "@/lib/gravadas";
-import { SUGESTAO_BOSSA } from "@/lib/records";
-import { classificarPonto, leituraAurora, partiuDaSugestao, type Envio } from "@/lib/sessao";
+import { DESTINATARIO_BRUNO, REMETENTE_JOAO, SUGESTAO_CLIENTE_B, type FonteId } from "@/lib/records";
+import { leituraCasoA } from "@/lib/sessao";
+import { CONVERSA } from "@/lib/textos";
 import { Fonte } from "./base";
 import { useApp } from "./contexto";
-import { Gravada, SeloIA, Vivo } from "./Evidencia";
+import { Origem } from "./Evidencia";
 
 const FONTE_DA_MUDANCA: Record<FonteRevisao, { id: FonteId; rotulo: string }> = {
-  cronograma_planilha: { id: "cronograma-bossa", rotulo: "Cronograma da Bossa: prazo da planilha" },
-  cronograma_importacao: { id: "cronograma-bossa", rotulo: "Cronograma da Bossa: importação pela Engenharia" },
-  cronograma_teste: { id: "cronograma-bossa", rotulo: "Cronograma da Bossa: data do teste" },
-  papel_do_bruno: { id: "cronograma-bossa", rotulo: "Cronograma da Bossa: quem envia a planilha" },
+  cronograma_planilha: { id: "cronograma-b", rotulo: "Cronograma do Cliente B: prazo da planilha" },
+  cronograma_importacao: { id: "cronograma-b", rotulo: "Cronograma do Cliente B: importação pela Engenharia" },
+  cronograma_teste: { id: "cronograma-b", rotulo: "Cronograma do Cliente B: data do teste" },
+  papel_do_bruno: { id: "cronograma-b", rotulo: "Cronograma do Cliente B: quem envia a planilha" },
 };
 
 interface Falha {
@@ -53,7 +52,7 @@ function Diferencas({ antes, depois }: { antes: string; depois: string }) {
 }
 
 export function EditorEmail() {
-  const { s, mudar, abrirEditor, ia, conferirIA } = useApp();
+  const { s, mudar, abrirEditor, ia, conferirIA, avancar, avisar } = useApp();
   const campo = useRef<HTMLTextAreaElement>(null);
   const [ocupado, setOcupado] = useState<"revisao" | "envio" | null>(null);
   const [falha, setFalha] = useState<Falha | null>(null);
@@ -69,8 +68,8 @@ export function EditorEmail() {
   const naoSalvo = r.salvo !== texto;
   const semRevisoes = s.uso.revisoes >= LIMITES.revisoesPorSessao;
   const inativa = ia === "inativa";
-  const eASugestao = limpo === SUGESTAO_BOSSA;
-  /** Com a IA inativa só o e-mail sugerido tem revisão gravada; outro texto não pode ser revisado nem registrado. */
+  const eASugestao = limpo === SUGESTAO_CLIENTE_B;
+  /** Com a IA inativa só o e-mail de exemplo pode ser enviado: outro texto precisaria ser lido pelo modelo. */
   const foraDoExemplo = inativa && !eASugestao;
   const travado = !!ocupado || ia === "verificando" || foraDoExemplo;
 
@@ -84,13 +83,7 @@ export function EditorEmail() {
   const guardarRevisao = (enviado: string, resultado: typeof REVISAO_GRAVADA, modelo: string, ms: number, gravada: boolean, ajustada = false) =>
     mudar((x) => ({
       ...x,
-      rascunho: {
-        ...x.rascunho,
-        revisao: { entrada: enviado, resultado, modelo, ms, em: Date.now(), gravada, ajustada },
-        // "primeira" guarda só o que o João escreveu por conta própria: a sugestão do agente não conta.
-        primeira: x.rascunho.primeira ?? (partiuDaSugestao(enviado) ? null : resultado.original),
-        dispensada: false,
-      },
+      rascunho: { ...x.rascunho, revisao: { entrada: enviado, resultado, modelo, ms, em: Date.now(), gravada, ajustada }, dispensada: false },
       uso: gravada ? x.uso : { ...x.uso, revisoes: x.uso.revisoes + 1 },
     }));
 
@@ -107,7 +100,7 @@ export function EditorEmail() {
     const enviado = texto;
     setFalha(null);
     if (inativa) {
-      // IA inativa: vale a revisão gravada, e só para o e-mail sugerido. Nenhuma chamada ao modelo é feita.
+      // IA inativa: vale a revisão gravada, e só para o e-mail de exemplo. Nenhuma chamada ao modelo é feita.
       if (valeRevisaoGravada(enviado)) guardarRevisao(enviado, revisaoGravada(), MODELO_GRAVADO, 0, true);
       return;
     }
@@ -116,7 +109,7 @@ export function EditorEmail() {
       return;
     }
     setOcupado("revisao");
-    const resp = await chamar<RespostaRevisao>("/api/revisao", { sessao: s.id, modo: "revisar", leitura: leituraAurora(s), corpo: enviado });
+    const resp = await chamar<RespostaRevisao>("/api/revisao", { sessao: s.id, modo: "revisar", leitura: leituraCasoA(s), corpo: enviado });
     if (!resp.ok) {
       await falhou(resp.erro, () => void revisar(), "Tentar a revisão de novo");
       return;
@@ -132,7 +125,7 @@ export function EditorEmail() {
     }
     const primeiraVez = r.salvo === null;
     mudar((x) => ({ ...x, rascunho: { ...x.rascunho, salvo: x.rascunho.corpo } }));
-    setAviso(primeiraVez ? null : "Rascunho salvo. Nenhuma nova revisão foi feita.");
+    setAviso(primeiraVez ? null : "Rascunho salvo.");
     // A revisão automática acontece só no primeiro salvamento. Depois disso, só quando o João pedir.
     if (primeiraVez) void revisar();
   };
@@ -147,24 +140,27 @@ export function EditorEmail() {
   const manter = () => {
     if (!rev) return;
     mudar((x) => ({ ...x, rascunho: { ...x.rascunho, corpo: rev.entrada, salvo: rev.entrada, dispensada: true } }));
-    setAviso("Você manteve o texto original. O e-mail ainda não foi enviado.");
+    setAviso("Você manteve o seu texto. O e-mail ainda não foi enviado.");
   };
 
+  /**
+   * Simula o envio. O que fica registrado é só o conteúdo final: se o texto foi escrito
+   * pelo João, sugerido pelo agente ou editado não é guardado em lugar nenhum.
+   */
   const enviar = async () => {
     if (!limpo) {
       setAviso("Escreva o e-mail antes de simular o envio.");
       return;
     }
     setFalha(null);
-    let fatos = igualOriginal ? rev!.resultado.original : igualSugestao ? rev!.resultado.proposto : null;
-    const caminho: Envio["caminho"] = igualOriginal ? "original" : igualSugestao ? "sugestao" : rev ? "editado" : "sem_revisao";
-    // IA inativa e e-mail sugerido enviado sem salvar antes: os fatos são os da revisão gravada desse mesmo texto.
+    // Se o modelo já leu exatamente este texto na revisão, os fatos dele já são conhecidos.
+    let fatos: FatosEmail | null = igualOriginal ? rev!.resultado.original : igualSugestao ? rev!.resultado.proposto : null;
+    // IA inativa: os fatos do e-mail de exemplo são os da revisão gravada desse mesmo texto.
     if (!fatos && inativa && valeRevisaoGravada(texto)) fatos = REVISAO_GRAVADA.original;
     if (!fatos && inativa) return;
     if (!fatos) {
-      // O texto enviado não é nenhum dos dois que o modelo já leu: uma chamada para registrar o que ele diz.
       setOcupado("envio");
-      const resp = await chamar<RespostaRegistro>("/api/revisao", { sessao: s.id, modo: "registrar", leitura: leituraAurora(s), corpo: texto });
+      const resp = await chamar<RespostaRegistro>("/api/revisao", { sessao: s.id, modo: "registrar", leitura: leituraCasoA(s), corpo: texto });
       if (!resp.ok) {
         await falhou(resp.erro, () => void enviar(), "Tentar o envio de novo");
         return;
@@ -175,20 +171,12 @@ export function EditorEmail() {
     const registrado = fatos;
     mudar((x) => ({
       ...x,
-      rascunho: {
-        ...x.rascunho,
-        salvo: x.rascunho.corpo,
-        enviado: {
-          assunto: x.rascunho.assunto,
-          corpo: x.rascunho.corpo.trim(),
-          em: Date.now(),
-          fatos: registrado,
-          caminho,
-          ponto: classificarPonto(registrado, x.rascunho.primeira, !!x.rascunho.revisao, partiuDaSugestao(x.rascunho.corpo)),
-        },
-      },
+      rascunho: { ...x.rascunho, salvo: x.rascunho.corpo, enviado: { assunto: x.rascunho.assunto, corpo: x.rascunho.corpo.trim(), em: Date.now(), fatos: registrado } },
     }));
+    // O registro é atualizado e a demonstração segue direto para o próximo evento.
     abrirEditor(false);
+    avancar();
+    avisar(CONVERSA.clienteB.enviado);
   };
 
   const res = rev?.resultado;
@@ -201,9 +189,6 @@ export function EditorEmail() {
         </button>
         <p className="nota">Editor simulado. Nenhum e-mail real é enviado.</p>
       </div>
-      <p className="editor-modo">
-        <SeloIA comTexto />
-      </p>
 
       <div className="editor-colunas">
         <form
@@ -217,11 +202,11 @@ export function EditorEmail() {
           <dl className="email-campos">
             <div>
               <dt>De</dt>
-              <dd>João · ABC Software</dd>
+              <dd>{REMETENTE_JOAO}</dd>
             </div>
             <div>
               <dt>Para</dt>
-              <dd>Bruno · Compras da Bossa</dd>
+              <dd>{DESTINATARIO_BRUNO}</dd>
             </div>
             <div>
               <dt>
@@ -243,7 +228,7 @@ export function EditorEmail() {
             <label htmlFor="email-corpo" className="rotulo">
               Mensagem
             </label>
-            {eASugestao && <span className="etiqueta">Sugestão do agente</span>}
+            {eASugestao && <span className="etiqueta">{inativa ? "E-mail de exemplo" : "Sugestão do agente"}</span>}
             {!inativa && eASugestao && (
               <button
                 type="button"
@@ -257,7 +242,7 @@ export function EditorEmail() {
               </button>
             )}
             {!eASugestao && (
-              <button type="button" className="link" onClick={() => escrever(SUGESTAO_BOSSA)}>
+              <button type="button" className="link" onClick={() => escrever(SUGESTAO_CLIENTE_B)}>
                 Restaurar a sugestão do agente
               </button>
             )}
@@ -273,21 +258,17 @@ export function EditorEmail() {
             aria-describedby="email-ajuda"
             onChange={(e) => escrever(e.target.value)}
           />
-          {inativa && (
-            <p className="aviso">
-              {foraDoExemplo
-                ? "A IA está inativa e este texto não é o e-mail sugerido. Sem o modelo, não há como revisar nem registrar o que ele diz. Restaure a sugestão do agente para seguir."
-                : "A IA está inativa: a demonstração usa o e-mail sugerido pelo agente, com uma revisão gravada, e o resultado é sempre o mesmo. Para escrever outro texto, a IA precisa estar ativa."}
-            </p>
-          )}
           <p id="email-ajuda" className="nota">
-            {!inativa && eASugestao && r.salvo === null && "O agente preparou este texto com o prazo e o que depende dele. Envie como está, ajuste ou escreva o seu. "}
-            {r.salvo === null
-              ? "A revisão acontece uma vez, quando você salva o rascunho. Nada é analisado enquanto você digita."
-              : naoSalvo
-                ? "Há alterações não salvas. Salvar de novo não dispara outra revisão."
-                : "Rascunho salvo neste navegador."}{" "}
-            <Fonte id="cronograma-bossa" />
+            {inativa
+              ? foraDoExemplo
+                ? "IA inativa: restaure a sugestão do agente para seguir."
+                : "IA inativa: e-mail de exemplo, somente leitura."
+              : r.salvo === null
+                ? "Envie como está, ajuste ou escreva o seu. A revisão acontece quando você salva o rascunho."
+                : naoSalvo
+                  ? "Há alterações não salvas."
+                  : "Rascunho salvo neste navegador."}{" "}
+            <Fonte id="cronograma-b" />
           </p>
 
           {aviso && (
@@ -303,7 +284,7 @@ export function EditorEmail() {
               {falha.detalhe && <p className="falha-detalhe">{falha.detalhe}</p>}
               <p>
                 Seu rascunho está preservado e nada foi enviado.
-                {inativa && " A IA ficou inativa: para seguir, use o e-mail sugerido pelo agente, que tem uma revisão gravada."}
+                {inativa && " A IA ficou inativa: para seguir, use a sugestão do agente."}
               </p>
               {!inativa && (
                 <button type="button" className="botao" onClick={falha.repetir}>
@@ -314,7 +295,7 @@ export function EditorEmail() {
           )}
 
           <div className="linha-botoes">
-            <button type="submit" className={rev ? "botao" : "botao botao-principal"} disabled={travado}>
+            <button type="submit" className="botao" disabled={travado}>
               Salvar rascunho
             </button>
             {!inativa && (mudouDesdeRevisao || (r.salvo !== null && !rev)) && (
@@ -322,60 +303,41 @@ export function EditorEmail() {
                 Revisar novamente
               </button>
             )}
-            <button type="button" className={rev ? "botao botao-principal" : "botao"} disabled={travado} onClick={() => void enviar()}>
+            <button type="button" className="botao botao-principal" disabled={travado} onClick={() => void enviar()}>
               Simular envio
             </button>
           </div>
-          <p className="nota">Só o envio simulado conta como o que o João comunicou ao Bruno.</p>
         </form>
 
-        <section className="revisao" aria-live="polite" aria-busy={!!ocupado} aria-label="Revisão do rascunho">
-          <aside className="ligacao-aurora">
-            <h4>O que a Aurora ensina aqui</h4>
-            <p>{auroraParaBossa(fatosAurora(s))}</p>
-            <p className="nota">Texto fixo, escolhido por regra a partir dos registros aceitos da Aurora. O modelo que revisa o e-mail não escreve sobre a Aurora.</p>
-          </aside>
+        <section className="revisao" aria-live="polite" aria-busy={!!ocupado} aria-label="Revisão do rascunho" data-ajustada={rev?.ajustada ? "sim" : undefined}>
           {ocupado === "revisao" && (
             <p className="pendente" role="status">
-              <strong>Lendo o rascunho.</strong> O modelo de IA está comparando o seu texto com o cronograma da Bossa. Costuma levar de 5 a 20 segundos.
+              <strong>Lendo o rascunho.</strong> O modelo de IA está comparando o texto com o cronograma do Cliente B. Costuma levar de 5 a 20 segundos.
             </p>
           )}
           {ocupado === "envio" && (
             <p className="pendente" role="status">
-              <strong>Registrando o envio.</strong> O modelo está lendo o texto final para registrar o que ele diz ao Bruno.
+              <strong>Registrando o envio.</strong> O modelo de IA está lendo o texto final. Em seguida, a demonstração avança para o próximo evento.
             </p>
           )}
 
           {!rev && !ocupado && (
             <>
-              <h3>O que o agente vai conferir</h3>
-              <p>
-                Quando você salvar, o agente compara o texto com o cronograma da Bossa. Ele não reescreve por estilo: aponta só o que o Bruno precisa saber e não está no texto,
-                ou o que não bate com o cronograma.
-              </p>
-              {inativa && <p className="nota">Com a IA inativa, a revisão exibida é a gravada para o e-mail sugerido.</p>}
-              <p className="nota">Se o e-mail já estiver completo, a resposta é “Pronto para enviar”, sem sugestões.</p>
+              <h3>Revisão do agente</h3>
+              <p>Ao salvar o rascunho, o agente compara o texto com o cronograma do Cliente B e aponta só o que falta ou o que não bate com ele.</p>
             </>
           )}
 
           {rev && res && !ocupado && (
             <>
-              {rev.gravada ? <Gravada oQue="Revisão" entrada="este mesmo e-mail" /> : <Vivo modelo={rev.modelo} ms={rev.ms} oQue="Revisão" />}
-              {rev.ajustada && (
-                <p className="nota">
-                  A validação do protótipo retirou do texto do modelo uma frase sobre a Aurora ou sobre a causa de um atraso. Essas conclusões saem só das regras, no bloco acima.
-                </p>
-              )}
-              {mudouDesdeRevisao && (
-                <p className="aviso">O texto no editor mudou depois desta revisão. Ela se refere à versão anterior. Use “Revisar novamente” se quiser uma nova leitura.</p>
-              )}
+              <Origem gravada={rev.gravada} ms={rev.ms} />
+              {mudouDesdeRevisao && <p className="aviso">O texto mudou depois desta revisão. Use “Revisar novamente” se quiser uma nova leitura.</p>}
               {res.pronto_para_enviar ? (
                 <>
                   <h3 className="pronto">
                     <span aria-hidden="true">✓</span> Pronto para enviar
                   </h3>
                   <p>{res.resumo}</p>
-                  <p className="nota">Nenhuma mudança sugerida.</p>
                 </>
               ) : (
                 <>
@@ -411,7 +373,7 @@ export function EditorEmail() {
                   )}
 
                   {r.dispensada ? (
-                    <p className="nota">Você manteve o texto original.</p>
+                    <p className="nota">Você manteve o seu texto.</p>
                   ) : (
                     <div className="linha-botoes">
                       <button type="button" className="botao botao-principal" disabled={igualSugestao} onClick={aplicar}>
@@ -422,13 +384,13 @@ export function EditorEmail() {
                         className="botao"
                         onClick={() => {
                           campo.current?.focus();
-                          setAviso("Ajuste o texto com as suas palavras. Depois você pode pedir nova revisão ou simular o envio.");
+                          setAviso("Ajuste o texto. Depois você pode pedir nova revisão ou simular o envio.");
                         }}
                       >
                         Editar
                       </button>
                       <button type="button" className="botao" onClick={manter}>
-                        Manter original
+                        Manter o meu texto
                       </button>
                     </div>
                   )}
@@ -445,7 +407,6 @@ export function EditorEmail() {
                       <strong>Uma alternativa:</strong> {res.tom.alternativa}
                     </p>
                   )}
-                  <p className="nota">Esta observação não vai para a Maria nem entra no registro.</p>
                 </aside>
               )}
             </>

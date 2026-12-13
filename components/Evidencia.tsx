@@ -1,14 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { LIMITES, type EntradaEvidencia, type RespostaEvidencia } from "@/lib/ai/tipos";
+import { FORCA, LIMITES, type EntradaEvidencia, type RespostaEvidencia } from "@/lib/ai/tipos";
 import { chamar } from "@/lib/api";
 import { prepararArquivo, type ArquivoPronto } from "@/lib/arquivo";
-import { FORCA } from "@/lib/ai/tipos";
-import { dataCurta } from "@/lib/datas";
-import { EXEMPLO_GRAVADO, GRAVADA_EM, evidenciaGravada } from "@/lib/gravadas";
-import { leituraAurora, leituraDepois, novoId, podeAnexar, type Evidencia } from "@/lib/sessao";
-import { NAO_MUDA_AURORA, SEM_MUDANCA, feedbackAurora } from "@/lib/textos";
+import { DICA_NA_CONVERSA } from "@/lib/dicas";
+import { ROTULO_DO_REGISTRO, fatosClienteA, orientacao, resumoParaMaria } from "@/lib/fatos";
+import { EXEMPLO_GRAVADO, evidenciaGravada } from "@/lib/gravadas";
+import { leituraCasoA, leituraDepois, novoId, podeAnexar, type Evidencia } from "@/lib/sessao";
+import { CONCLUSAO_MANTIDA, SEM_MUDANCA, TESTE_CONTINUA, feedbackClienteA } from "@/lib/textos";
 import { useApp } from "./contexto";
 
 const EXEMPLO = EXEMPLO_GRAVADO;
@@ -20,44 +20,38 @@ const OUTROS = [
   { arquivo: "/exemplos/whatsapp-outro-cliente.png", nome: "whatsapp-outro-cliente.png", rotulo: "Conversa sobre outro cliente", formato: "PNG" },
 ];
 
-/** Marca do que o modelo gerou na hora. */
-export function Vivo({ modelo, ms, oQue }: { modelo: string; ms: number; oQue: string }) {
-  return (
-    <p className="vivo">
-      <span className="vivo-marca" aria-hidden="true" />
-      {oQue} gerada agora pelo modelo de IA · {modelo} · {(ms / 1000).toFixed(1).replace(".", ",")} s
+/**
+ * Etiqueta curta de origem de uma resposta: gravada (IA inativa) ou lida na hora pelo modelo.
+ * Uma resposta gravada nunca aparece como resposta feita na hora. A explicação técnica fica em "Sobre a demonstração".
+ */
+export function Origem({ gravada, ms }: { gravada: boolean; ms?: number }) {
+  return gravada ? (
+    <p className="origem origem-gravada">
+      <span className="origem-marca" aria-hidden="true" />
+      Resposta gravada
+    </p>
+  ) : (
+    <p className="origem origem-viva">
+      <span className="origem-marca" aria-hidden="true" />
+      Resposta do modelo de IA, agora{ms ? ` · ${(ms / 1000).toFixed(1).replace(".", ",")} s` : ""}
     </p>
   );
 }
 
-/** Marca de uma resposta gravada, usada quando a IA está inativa. Nunca aparece como resposta feita na hora. */
-export function Gravada({ oQue, entrada }: { oQue: string; entrada: string }) {
-  return (
-    <p className="gravada">
-      <span className="gravada-marca" aria-hidden="true" />
-      {oQue} gravada, não gerada agora. A IA está inativa. Em {dataCurta(GRAVADA_EM)}/2026, fora deste site, um modelo de IA recebeu {entrada} e as mesmas instruções do
-      agente; o texto é a resposta que ele deu.
-    </p>
-  );
-}
-
-/** "IA Ativa" ou "IA Inativa": diz ao visitante se o que ele enviar será lido por um modelo agora. */
-export function SeloIA({ comTexto = false }: { comTexto?: boolean }) {
+/** "IA Ativa" ou "IA Inativa": o único indicador global do modo da demonstração. */
+export function SeloIA() {
   const { ia } = useApp();
   const rotulo = ia === "ativa" ? "IA Ativa" : ia === "inativa" ? "IA Inativa" : "Verificando a IA";
   const explica =
     ia === "ativa"
-      ? "O que você anexar ou escrever é lido por um modelo de IA na hora, e a leitura muda o resto da demonstração."
+      ? "O que você anexar ou escrever é lido por um modelo de IA na hora."
       : ia === "inativa"
-        ? "A IA ao vivo está desligada ou indisponível. A demonstração segue com o exemplo e com respostas gravadas, sempre com o mesmo resultado."
+        ? "A IA ao vivo está desligada. A demonstração segue com o exemplo e com respostas gravadas."
         : "Consultando o servidor para saber se o modelo de IA está respondendo.";
   return (
-    <span className="selo-ia-grupo">
-      <span className={`selo-ia selo-ia-${ia}`} role="status" title={explica}>
-        <span className="selo-ia-marca" aria-hidden="true" />
-        {rotulo}
-      </span>
-      {comTexto && <span className="selo-ia-texto">{explica}</span>}
+    <span className={`selo-ia selo-ia-${ia}`} role="status" title={explica}>
+      <span className="selo-ia-marca" aria-hidden="true" />
+      {rotulo}
     </span>
   );
 }
@@ -86,17 +80,15 @@ export function AnexarEvidencia() {
       ...x,
       evidencias: [
         ...x.evidencias,
-        { id: novoId(), nome: pronto.nome, tipo: pronto.tipo, origem, miniatura: pronto.miniatura, previa: pronto.previa, em: Date.now(), gravada, antes: leituraAurora(x), resposta },
+        { id: novoId(), nome: pronto.nome, tipo: pronto.tipo, origem, miniatura: pronto.miniatura, previa: pronto.previa, em: Date.now(), gravada, antes: leituraCasoA(x), resposta },
       ],
-      // Um registro novo pode mudar o resumo que vai para a Maria: a sinalização anterior deixa de valer.
-      contestada: false,
       uso: { ...x.uso, evidencias: x.uso.evidencias + 1 },
     }));
 
   const analisar = async (pronto: ArquivoPronto, origem: Evidencia["origem"]) => {
     setFalha(null);
     setPendente({ nome: pronto.entrada.nome, miniatura: pronto.miniatura });
-    const r = await chamar<RespostaEvidencia>("/api/evidencia", { sessao: s.id, leitura: leituraAurora(s), entrada: pronto.entrada satisfies EntradaEvidencia });
+    const r = await chamar<RespostaEvidencia>("/api/evidencia", { sessao: s.id, leitura: leituraCasoA(s), entrada: pronto.entrada satisfies EntradaEvidencia });
     if (!r.ok) {
       // Uma falha do serviço pode significar que a IA ficou inativa: confere antes de oferecer nova tentativa.
       const modo = r.erro.codigo === "entrada" || r.erro.codigo === "limite" || r.erro.codigo === "recusa" ? "ativa" : await conferirIA();
@@ -162,9 +154,6 @@ export function AnexarEvidencia() {
 
   return (
     <div className="anexar">
-      <p className="anexar-modo">
-        <SeloIA comTexto />
-      </p>
       {pendente && (
         <div className="pendente" role="status">
           {pendente.miniatura && <img src={pendente.miniatura} alt="" />}
@@ -180,8 +169,8 @@ export function AnexarEvidencia() {
           </p>
           {falha.detalhe && <p className="falha-detalhe">{falha.detalhe}</p>}
           <p>
-            Nada foi registrado. A leitura do caso continua como estava.
-            {inativa && " Com a IA inativa, você pode seguir com o exemplo e a resposta gravada."}
+            Nada foi registrado. A conclusão continua como estava.
+            {inativa && " Com a IA inativa, você pode seguir com o exemplo."}
           </p>
           {falha.repetir && !inativa && (
             <button type="button" className="botao" onClick={falha.repetir}>
@@ -202,10 +191,7 @@ export function AnexarEvidencia() {
               Anexar evidência própria
             </button>
           </div>
-          <p className="nota">
-            Com a IA inativa, vale só o exemplo: uma mensagem fictícia de WhatsApp de terça-feira, 25/08, com uma resposta gravada. Arquivos próprios e os outros casos voltam
-            quando a IA estiver ativa.
-          </p>
+          <p className="nota">O exemplo é uma mensagem fictícia de WhatsApp de terça-feira, 25/Ago. Com a IA inativa, só ele está disponível.</p>
         </>
       ) : (
         <>
@@ -230,12 +216,10 @@ export function AnexarEvidencia() {
               }}
             />
           </div>
-          <p className="nota">
-            O exemplo é uma captura fictícia de WhatsApp de terça-feira, 25/08, enviada ao modelo como qualquer arquivo seu. Formatos: {LIMITES.formatos}.
-          </p>
+          <p className="nota">O exemplo é uma mensagem fictícia de WhatsApp de terça-feira, 25/Ago. Formatos aceitos: {LIMITES.formatos}.</p>
           <details className="outros-casos" onToggle={(e) => e.currentTarget.open && aquecer()}>
             <summary>Testar outros casos</summary>
-            <p className="nota">Arquivos fictícios para ver quando a leitura muda em parte ou não muda. Você também pode baixar, alterar e anexar.</p>
+            <p className="nota">Arquivos fictícios para ver quando a conclusão muda em parte ou não muda.</p>
             <ul>
               {OUTROS.map((o) => (
                 <li key={o.arquivo}>
@@ -267,88 +251,63 @@ export function AnexoDoJoao({ e }: { e: Evidencia }) {
       {e.miniatura ? <img className="anexo-imagem" src={e.miniatura} alt={`Captura anexada: ${e.nome}`} /> : <pre className="anexo-texto">{e.previa}</pre>}
       <p className="nota">
         {e.nome} · {e.origem === "exemplo" ? "arquivo de exemplo" : "arquivo enviado por você"}
-        {e.gravada && " · IA inativa"}
       </p>
     </div>
   );
 }
 
-/** A resposta do modelo e o efeito dela na leitura do caso: antes, registro novo, o que mudou. */
-export function RespostaDoAgente({ e }: { e: Evidencia }) {
-  const a = e.resposta.analise;
+/**
+ * A conclusão do agente depois de um registro: uma só, curta, em texto fixo escolhido por regra
+ * a partir dos fatos que o modelo extraiu. No último registro, vêm também a dica e o resumo
+ * que a Maria vai receber.
+ */
+export function RespostaDoAgente({ e, ultima }: { e: Evidencia; ultima: boolean }) {
+  const { s, abrirFonte } = useApp();
   const c = e.resposta.conclusao;
   const depois = leituraDepois(e.antes, c);
   const mudou = depois !== e.antes;
   const semEfeito = FORCA[c] === 0 ? SEM_MUDANCA[c as keyof typeof SEM_MUDANCA] : SEM_MUDANCA.repetido;
+  const conclusao = feedbackClienteA(depois);
+  const f = fatosClienteA(s);
 
   return (
     <div className="resposta-evidencia">
       <div className={mudou ? "veredito veredito-mudou" : "veredito"}>
-        <p className="veredito-rotulo">{mudou ? "O que mudou" : "Nada muda"}</p>
-        <p>
-          {mudou ? (
-            <>
-              <strong>{feedbackAurora(depois).titulo}.</strong> {feedbackAurora(depois).texto}
-            </>
-          ) : (
-            semEfeito
-          )}
-        </p>
-        <p className="nota">{NAO_MUDA_AURORA} Este bloco é texto fixo, escolhido por regra a partir dos fatos que o modelo extraiu.</p>
-      </div>
-
-      {e.gravada ? <Gravada oQue="Leitura" entrada="este mesmo exemplo" /> : <Vivo modelo={e.resposta.modelo} ms={e.resposta.ms} oQue="Leitura" />}
-      <p>{a.mensagem}</p>
-
-      <details className="registro-detalhes">
-        <summary>Ver o que o registro mostra e a leitura anterior</summary>
-        <dl className="tres-partes">
-          <div>
-            <dt>Leitura anterior</dt>
-            <dd>
-              <strong>{feedbackAurora(e.antes).titulo}.</strong> {feedbackAurora(e.antes).texto}
-            </dd>
-          </div>
-          <div>
-            <dt>O que o registro mostra</dt>
-            <dd>
-              {a.trecho ? <blockquote>{a.trecho}</blockquote> : <p>O modelo não encontrou um trecho para citar.</p>}
-              {e.resposta.trechoConfere === false && <p className="nota">O trecho citado não aparece literalmente no arquivo. Confira no original.</p>}
-              <ul className="lista-simples">
-                {a.momento_detalhe && (
-                  <li>
-                    <strong>Quando:</strong> {a.momento_detalhe}
-                  </li>
-                )}
-                {a.comprova && (
-                  <li>
-                    <strong>Mostra:</strong> {a.comprova}
-                  </li>
-                )}
-                {a.nao_comprova && (
-                  <li>
-                    <strong>Não mostra:</strong> {a.nao_comprova}
-                  </li>
-                )}
-              </ul>
-            </dd>
-          </div>
-        </dl>
-        {a.transcricao && (
+        {mudou ? (
           <>
-            <p className="nota">{e.gravada ? "Texto que o modelo leu no arquivo, na gravação:" : "Texto que o modelo leu no arquivo:"}</p>
-            <pre className="anexo-texto">{a.transcricao}</pre>
+            <p className="veredito-titulo">{conclusao.titulo}</p>
+            <p>{conclusao.texto}</p>
+          </>
+        ) : (
+          <>
+            <p className="veredito-titulo">A conclusão não mudou.</p>
+            <p>
+              {semEfeito} {CONCLUSAO_MANTIDA}
+            </p>
           </>
         )}
-        <p className="nota">O agente leu o conteúdo do arquivo. Ele não tem como autenticar quem enviou, quem recebeu nem se a mensagem foi entregue.</p>
-      </details>
+        <p>{TESTE_CONTINUA}</p>
+      </div>
 
-      {e.resposta.divergiu && (
-        <p className="nota">A conclusão escrita pelo modelo e a regra do protótipo divergiram neste registro. Valeu a leitura mais conservadora.</p>
+      {ultima && (
+        <>
+          <p className="conversa-dica">
+            <strong>Dica:</strong> {DICA_NA_CONVERSA[orientacao(f)]}
+          </p>
+          <div className="previa-maria">
+            <p className="previa-maria-rotulo">Resumo que a Maria vai receber</p>
+            <p>{resumoParaMaria(f)}</p>
+            {f.origemDoRegistro && <p className="nota">{ROTULO_DO_REGISTRO}</p>}
+          </div>
+        </>
       )}
-      {e.resposta.ajustada && (
-        <p className="nota">A validação do protótipo retirou do texto do modelo uma frase que opinava sobre a leitura do caso ou sobre a causa do atraso. Essas conclusões saem só das regras.</p>
-      )}
+
+      <div className="resposta-rodape">
+        <Origem gravada={e.gravada} ms={e.resposta.ms} />
+        <button type="button" className="botao botao-quieto" onClick={() => abrirFonte("evidencia-anexada")}>
+          Ver o registro
+        </button>
+      </div>
     </div>
   );
 }

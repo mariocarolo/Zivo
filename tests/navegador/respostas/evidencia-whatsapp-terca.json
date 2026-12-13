@@ -1,16 +1,15 @@
 {
   "legivel": true,
   "tipo_registro": "captura_de_conversa",
-  "transcricao": "[Separador de data: 25 de agosto de 2026]\nMensagem enviada, 19:12: \"André, preciso da planilha de fornecedores até quinta ao meio-dia. Sem ela, não conseguimos cadastrar os fornecedores na sexta para você testar o pedido na segunda.\"",
-  "assunto": "planilha_fornecedores_aurora",
+  "transcricao": "terça-feira, 25/Ago\nAndré, preciso da planilha de fornecedores até quinta, às 12h. Sem ela, não conseguimos cadastrar os fornecedores na sexta para você testar o pedido na segunda.\n19:12",
+  "assunto": "planilha_fornecedores_cliente_a",
   "trecho": "Sem ela, não conseguimos cadastrar os fornecedores na sexta para você testar o pedido na segunda.",
   "mostra_prazo": true,
   "mostra_impacto": true,
   "momento": "antes_do_prazo",
   "momento_base": "data_visivel",
-  "momento_detalhe": "A conversa traz o separador de data \"25 de agosto de 2026\" acima da mensagem, com carimbo de 19:12, o que cai na terça, dois dias antes do prazo de quinta, 27/08, 12h.",
-  "comprova": "O registro mostra uma mensagem datada de 25 de agosto de 2026, 19:12, dirigida no texto ao André, que informa o prazo da planilha de fornecedores (quinta ao meio-dia) e explica o que dependia dela: o cadastro dos fornecedores na sexta e o teste do pedido na segunda.",
-  "nao_comprova": "O registro não autentica quem enviou nem quem recebeu a mensagem, nem estabelece que o André a leu ou entendeu. Também não cita a Aurora pelo nome e não diz nada sobre a causa do atraso do teste.",
-  "conclusao": "impacto_a_tempo",
-  "mensagem": "Li a captura: ela traz a data de 25 de agosto de 2026, 19:12, e a mensagem \"Sem ela, não conseguimos cadastrar os fornecedores na sexta para você testar o pedido na segunda.\" Isso mostra que você explicou a consequência do atraso da planilha antes do prazo de quinta ao meio-dia. O aviso ficou fora do e-mail do projeto, que é o registro que a Aurora e a ABC consultam. A captura não comprova que o André recebeu ou leu a mensagem, e eu não tenho como autenticar remetente nem destinatário."
+  "momento_detalhe": "O separador de data da conversa mostra terça-feira, 25/Ago, e a mensagem tem carimbo de 19h12, o que fica antes do prazo de quinta, 27/Ago, às 12h.",
+  "comprova": "O registro mostra uma mensagem que se dirige a André no próprio texto, pede a planilha de fornecedores até quinta, às 12h, e explica que sem ela não há cadastro dos fornecedores na sexta para o teste do pedido na segunda. O separador de data da conversa indica terça-feira, 25/Ago.",
+  "nao_comprova": "O registro não comprova quem enviou nem quem recebeu a mensagem, nem que o André a leu ou entendeu. O separador de data não mostra o ano e o texto não cita o Cliente A pelo nome.",
+  "conclusao": "impacto_a_tempo"
 }

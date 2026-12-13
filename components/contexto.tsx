@@ -34,6 +34,9 @@ interface App {
   verRelatorio: (aberto: boolean | null) => void;
   editorAberto: boolean;
   abrirEditor: (aberto: boolean) => void;
+  /** Confirmação curta e passageira, mostrada no topo do conteúdo. */
+  aviso: string | null;
+  avisar: (texto: string) => void;
 }
 
 const Contexto = createContext<App | null>(null);
@@ -43,15 +46,14 @@ const VAZIA: Sessao = { ...sessaoInicialEstavel() };
 /** Sessão de espera, igual no servidor e no navegador, usada só até a leitura do armazenamento local. */
 function sessaoInicialEstavel(): Sessao {
   return {
-    v: 6,
+    v: 7,
     id: "",
     intro: true,
     passo: 0,
     persona: "joao",
     aba: "painel",
     evidencias: [],
-    contestada: false,
-    rascunho: { assunto: "", corpo: "", salvo: null, revisao: null, primeira: null, dispensada: false, enviado: null },
+    rascunho: { assunto: "", corpo: "", salvo: null, revisao: null, dispensada: false, enviado: null },
     decisao: null,
     proposta: false,
     uso: { evidencias: 0, revisoes: 0 },
@@ -65,9 +67,8 @@ function ler(): Sessao | null {
     const o = JSON.parse(bruto) as Partial<Sessao>;
     const valida =
       o &&
-      o.v === 6 &&
+      o.v === 7 &&
       typeof o.intro === "boolean" &&
-      typeof o.contestada === "boolean" &&
       typeof o.proposta === "boolean" &&
       typeof o.id === "string" &&
       o.id.length >= 8 &&
@@ -94,7 +95,15 @@ export function Provedor({ children }: { children: ReactNode }) {
   const [relatorioAberto, setRelatorioAberto] = useState<boolean | null>(null);
   const [editorAberto, setEditorAberto] = useState(false);
   const [ia, setIa] = useState<ModoIA>("verificando");
+  const [aviso, setAviso] = useState<string | null>(null);
+  const relogioDoAviso = useRef<number | null>(null);
   const gravar = useRef(false);
+
+  const avisar = useCallback((texto: string) => {
+    if (relogioDoAviso.current) window.clearTimeout(relogioDoAviso.current);
+    setAviso(texto);
+    relogioDoAviso.current = window.setTimeout(() => setAviso(null), 8000);
+  }, []);
 
   const conferirIA = useCallback(async (): Promise<ModoIA> => {
     // "?ia=inativa" no endereço força o modo inativo neste navegador, sem consultar o servidor.
@@ -134,6 +143,7 @@ export function Provedor({ children }: { children: ReactNode }) {
   const mudar = useCallback((fn: (s: Sessao) => Sessao) => setS((atual) => fn(atual)), []);
 
   const reiniciar = useCallback(() => {
+    setAviso(null);
     setFonte(null);
     setRelatorioAberto(null);
     setEditorAberto(false);
@@ -142,6 +152,7 @@ export function Provedor({ children }: { children: ReactNode }) {
   }, []);
 
   const avancar = useCallback(() => {
+    setAviso(null);
     setRelatorioAberto(null);
     setEditorAberto(false);
     setS((atual) => {
@@ -154,6 +165,7 @@ export function Provedor({ children }: { children: ReactNode }) {
 
   /** Volta um evento. Nada do que o visitante fez é apagado; as telas só mostram o que já existia naquela semana. */
   const voltar = useCallback(() => {
+    setAviso(null);
     setRelatorioAberto(null);
     setEditorAberto(false);
     setS((atual) => {
@@ -197,8 +209,10 @@ export function Provedor({ children }: { children: ReactNode }) {
       verRelatorio: setRelatorioAberto,
       editorAberto,
       abrirEditor: setEditorAberto,
+      aviso,
+      avisar,
     }),
-    [s, pronto, iniciar, mudar, reiniciar, avancar, voltar, ia, conferirIA, ir, fonte, relatorioAberto, editorAberto],
+    [s, pronto, iniciar, mudar, reiniciar, avancar, voltar, ia, conferirIA, ir, fonte, relatorioAberto, editorAberto, aviso, avisar],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

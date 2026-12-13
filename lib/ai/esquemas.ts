@@ -6,7 +6,7 @@ export const EsquemaEvidencia = z.object({
   legivel: z.boolean(),
   tipo_registro: z.enum(["captura_de_conversa", "email", "outro"]),
   transcricao: z.string(),
-  assunto: z.enum(["planilha_fornecedores_aurora", "outro_cliente_ou_projeto", "outro_assunto", "indeterminado"]),
+  assunto: z.enum(["planilha_fornecedores_cliente_a", "outro_cliente_ou_projeto", "outro_assunto", "indeterminado"]),
   trecho: z.string(),
   mostra_prazo: z.boolean(),
   mostra_impacto: z.boolean(),
@@ -16,7 +16,6 @@ export const EsquemaEvidencia = z.object({
   comprova: z.string(),
   nao_comprova: z.string(),
   conclusao: z.enum(["impacto_a_tempo", "impacto_sem_data", "so_prazo", "fora_do_prazo", "outro_cliente", "sem_relacao", "ilegivel"]),
-  mensagem: z.string(),
 });
 
 export const EsquemaFatos = z.object({

@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { LIMITES } from "@/lib/ai/tipos";
+import { dataCurta } from "@/lib/datas";
+import { GRAVADA_EM } from "@/lib/gravadas";
+import { EMPRESA } from "@/lib/records";
 import { PASSO_LIDERANCA, type Aba, type Persona } from "@/lib/sessao";
 import { Gaveta } from "./base";
 import { Provedor, useApp } from "./contexto";
@@ -27,60 +30,58 @@ const PERSONAS: { id: Persona; nome: string; papel: string }[] = [
 
 function Sobre({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) {
   return (
-    <Gaveta aberta={aberta} aoFechar={aoFechar} titulo="Sobre esta demonstração" sobretitulo="Protótipo para o caso “Rethinking Performance Management”">
+    <Gaveta aberta={aberta} aoFechar={aoFechar} titulo="Sobre a demonstração" sobretitulo="Protótipo para o caso “Rethinking Performance Management”">
       <h3>O que é fictício</h3>
       <p>
-        Tudo. A ABC Software, a Aurora, a Bossa, o João, a Maria, os outros colaboradores, as outras equipes e os clientes da visão da liderança não existem. E-mails,
-        cronogramas, medições e estatísticas foram criados para a demonstração. O Slack e o editor de e-mail são simulações: nada é enviado a ninguém.
+        Tudo. A {EMPRESA}, o Cliente A, o Cliente B, o João, a Maria, as outras equipes e todos os números foram criados para a demonstração. A {EMPRESA} é a empresa
+        fictícia que usa a solução; a Zivo é quem fornece a solução. O Slack e o editor de e-mail são simulações: nada é enviado a ninguém.
       </p>
 
-      <h3>A aposta</h3>
-      <p>
-        Gestão de desempenho é aumentar continuamente a capacidade das pessoas de decidir bem e assumir responsabilidade com autonomia crescente. O agente dá feedback
-        enquanto ainda dá para agir, separa resultado de comportamento, distingue o que a pessoa fez sozinha do que fez com apoio e, quando não há nada útil a dizer, fica
-        em silêncio. Delegar, promover e remunerar continuam sendo decisões humanas.
-      </p>
+      <h3>Como o desempenho é avaliado</h3>
+      <ul>
+        <li>O agente dá feedback enquanto ainda dá para agir e separa o resultado do projeto do comportamento da pessoa.</li>
+        <li>
+          Usar o agente não conta contra ninguém. O e-mail ao Bruno é avaliado só pelo conteúdo que o cliente recebeu: escrever sozinho, aceitar a sugestão ou editar a
+          sugestão levam à mesma avaliação.
+        </li>
+        <li>Iniciativas que o agente não sugeriu, como a do João no treinamento presencial, entram no registro com as fontes.</li>
+        <li>Quanta autonomia dar, promover e remunerar continuam sendo decisões humanas.</li>
+      </ul>
 
-      <h3>O que cada coisa é</h3>
+      <h3>IA Ativa e IA Inativa</h3>
       <ul>
         <li>
-          <strong>IA ao vivo, em três pontos:</strong> a leitura do registro que você anexa na Aurora, a revisão do e-mail ao Bruno e o registro do que o e-mail enviado
-          diz. Nenhuma outra tela chama o modelo, e navegar, trocar de perspectiva ou abrir uma gaveta não gera chamada.
+          <strong>IA ao vivo, em três pontos:</strong> a leitura do registro anexado no Cliente A, a revisão do e-mail ao Bruno e a leitura do e-mail enviado. Nenhuma
+          outra tela chama o modelo.
         </li>
         <li>
-          <strong>Respostas gravadas (IA Inativa):</strong> quando o modelo não responde, valem só o exemplo de terça-feira, 25/08, e o e-mail sugerido, com respostas
-          gravadas em 12/12/2026, fora deste site, por um modelo que recebeu as mesmas instruções e entradas. Aparecem sempre marcadas como gravadas. O selo no topo diz em
-          qual modo você está.
+          <strong>IA Inativa:</strong> é a configuração atual desta publicação, escolhida de propósito. Valem só o exemplo de terça-feira, 25/Ago, e o e-mail de exemplo, com
+          respostas gravadas em {dataCurta(GRAVADA_EM)}, fora deste site, por um modelo que recebeu as mesmas instruções e entradas. Elas aparecem marcadas como “Resposta
+          gravada”.
         </li>
         <li>
-          <strong>Regra em código:</strong> o modelo extrai fatos e redige a explicação. A conclusão (se a leitura muda, como o envio é classificado, a conta dos
-          indicadores) é calculada por regras fixas. Quando o modelo e a regra divergem, vale a leitura mais conservadora.
+          <strong>Regra em código:</strong> o modelo extrai fatos. As conclusões (o que o registro muda, como o e-mail é avaliado, as contas dos indicadores) saem de
+          regras fixas, e os textos de conclusão são predefinidos. Se o modelo e a regra divergem, vale a conclusão mais conservadora.
         </li>
         <li>
-          <strong>Fatos da Aurora em um só lugar:</strong> depois da leitura do registro, tudo o que a demonstração diz sobre a Aurora é texto fixo escolhido por esses
-          fatos. O modelo que revisa o e-mail da Bossa recebe os mesmos fatos e não escreve sobre a Aurora; se escrever, ou se atribuir causa ao atraso, a frase é retirada
-          por uma validação em código.
-        </li>
-        <li>
-          <strong>Conteúdo predefinido e condicional:</strong> as dicas do painel do João, a visão da equipe, o relatório da Maria, a recomendação de delegação, a visão
-          da liderança, a proposta de processo e as medidas do piloto. São textos fixos, escolhidos conforme as evidências da sua sessão. Não são gerados por IA.
+          <strong>Conteúdo predefinido:</strong> dicas, visão da equipe, recomendação de autonomia, visão da liderança e medidas do piloto são textos fixos, escolhidos
+          conforme as evidências da sua sessão. Não são gerados por IA.
         </li>
       </ul>
 
       <h3>Acesso e privacidade</h3>
       <ul>
-        <li>O agente lê e-mail e agenda de trabalho, Slack, cronogramas dos projetos e o cadastro de RH. A exportação de uso do produto é uma fonte fictícia a mais.</li>
-        <li>O agente não lê WhatsApp nem canais pessoais. Um registro de fora só entra se o João anexar, e ele vê antes o texto exato que irá para a Maria.</li>
-        <li>A Maria e a liderança nunca veem o arquivo, a citação nem o texto da conversa pessoal: só um resumo, marcado como registro enviado pelo colaborador.</li>
+        <li>O agente lê e-mail de trabalho, Slack e os cronogramas dos projetos. A exportação de uso do produto é uma fonte fictícia a mais.</li>
+        <li>O agente não lê canais pessoais. Um registro de fora só entra se o João anexar, e ele vê antes o resumo que irá para a Maria.</li>
+        <li>A Maria e a liderança nunca veem o arquivo nem o texto da conversa: só o resumo, marcado como registro apresentado pelo colaborador.</li>
         <li>O agente lê o conteúdo de um registro; não autentica remetente, destinatário nem entrega.</li>
-        <li>As referências por senioridade existem só no relatório da gestora. O João vê resultados, compromissos, metas dos projetos e dicas.</li>
-        <li>Rascunhos, observações de tom e registros que não mudaram a leitura não chegam à Maria.</li>
+        <li>Referências por senioridade existem só no relatório da gestora.</li>
       </ul>
 
       <h3>Seus dados nesta página</h3>
       <ul>
         <li>O que você anexa e escreve fica só neste navegador. O servidor não guarda arquivos nem rascunhos, e nenhum visitante vê a sessão de outro.</li>
-        <li>O conteúdo é enviado ao modelo de IA apenas para gerar a resposta. Não anexe dados reais ou sigilosos.</li>
+        <li>Com a IA ativa, o conteúdo é enviado ao modelo apenas para gerar a resposta. Não anexe dados reais ou sigilosos.</li>
         <li>
           Limites: {LIMITES.evidenciasPorSessao} registros e {LIMITES.revisoesPorSessao} revisões por sessão. Formatos: {LIMITES.formatos}.
         </li>
@@ -88,19 +89,17 @@ function Sobre({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) 
 
       <h3>Limites do protótipo</h3>
       <ul>
-        <li>As datas da Bossa são fixas. O e-mail que você escreve muda o registro do comportamento, não o resultado do projeto.</li>
-        <li>Dois eventos só avançam depois de uma ação: anexar um registro na Aurora e simular o envio do e-mail na Bossa. “Evento anterior” não apaga o que você fez.</li>
-        <li>Se você voltar e mudar as evidências depois da decisão da Maria, a decisão deixa de valer até ser reconfirmada.</li>
-        <li>Com poucos marcos, um atraso muda muito o percentual. A amostra é pequena e o relatório diz isso.</li>
-        <li>O aumento de uso veio depois do segundo treinamento, e 8 dos 12 atrasos coincidiram com a fila da Engenharia. Em nenhum dos dois casos os dados provam a causa.</li>
-        <li>A adoção mostra só a Bossa. O início de uso da Aurora fica fora das 12 semanas.</li>
+        <li>As datas do Cliente B são fixas. O e-mail enviado muda o registro do comportamento, não o resultado do projeto.</li>
+        <li>Dois eventos pedem uma ação antes de avançar: anexar um registro no Cliente A e simular o envio do e-mail no Cliente B.</li>
+        <li>Se você voltar e mudar as evidências depois da decisão da Maria, a decisão precisa ser reconfirmada.</li>
+        <li>A utilização subiu depois do comunicado do Cliente B, e 8 dos 12 atrasos coincidiram com a fila da Engenharia. Em nenhum dos dois casos os dados provam a causa.</li>
       </ul>
     </Gaveta>
   );
 }
 
 function Casca() {
-  const { s, pronto, ir, reiniciar } = useApp();
+  const { s, pronto, ir, reiniciar, aviso } = useApp();
   const [sobre, setSobre] = useState(false);
   const [reinicio, setReinicio] = useState(false);
   const naLideranca = s.passo === PASSO_LIDERANCA;
@@ -118,9 +117,16 @@ function Casca() {
         <div className="topo-marca">
           <span className="marca-quadrado" aria-hidden="true" />
           <p>
-            <strong>ABC Software</strong>
-            <span>Performance contínua · dados fictícios</span>
+            <strong>{EMPRESA}</strong>
+            {!emCena && <span>Performance contínua</span>}
           </p>
+          <span className="marca-zivo">
+            <span className="marca-zivo-rotulo">com</span>
+            {/* Logo oficial, sem alteração: o arquivo é exibido inteiro, em escala, e a moldura mostra só a área do nome. */}
+            <span className="logo-zivo">
+              <img src="/zivo-logo.png" alt="Zivo" width={600} height={600} />
+            </span>
+          </span>
         </div>
 
         {emCena && (
@@ -155,8 +161,8 @@ function Casca() {
 
         <div className="topo-acoes">
           <SeloIA />
-          <button type="button" className="botao botao-quieto" onClick={() => setSobre(true)}>
-            Sobre a demonstração
+          <button type="button" className="botao botao-quieto" aria-label="Sobre a demonstração" onClick={() => setSobre(true)}>
+            {emCena ? "Sobre" : "Sobre a demonstração"}
           </button>
           {emCena && (
             <button type="button" className="botao botao-quieto" onClick={() => setReinicio(true)}>
@@ -175,6 +181,11 @@ function Casca() {
       ) : (
         <>
           <Roteiro />
+          {aviso && (
+            <p className="aviso-passageiro" role="status">
+              <span aria-hidden="true">✓</span> {aviso}
+            </p>
+          )}
           <main id="conteudo" tabIndex={-1} className={`conteudo conteudo-${aba}`}>
             {aba === "slack" ? <Slack /> : persona === "joao" ? <PainelJoao /> : persona === "maria" ? <PainelMaria /> : <PainelLideranca />}
           </main>
@@ -182,7 +193,7 @@ function Casca() {
       )}
 
       <footer className="rodape">
-        <p>Protótipo de recrutamento com dados fictícios. A ABC Software, a Aurora e a Bossa não existem. Nenhum e-mail ou mensagem real é enviado.</p>
+        <p>Protótipo de recrutamento com dados fictícios. A {EMPRESA}, o Cliente A e o Cliente B não existem. Nenhum e-mail ou mensagem real é enviado.</p>
       </footer>
 
       <GavetaFontes />
