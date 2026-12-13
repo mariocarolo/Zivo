@@ -1,7 +1,7 @@
 // Roteiro de verificação da revisão V4, executado em um navegador de verdade (Chromium).
 //
 // Precisa de três processos locais (ver modelo-substituto.mjs):
-//   APP_REAL (padrão http://localhost:3100): o app como é publicado, com a revisão ao vivo desligada.
+//   APP_REAL (padrão http://localhost:3100): o app com a revisão ao vivo desligada (IA_MODO=inativa).
 //   APP      (padrão http://localhost:3101): o app com IA_MODO=ativa apontando para o modelo substituto de teste.
 //   MODELO   (padrão http://127.0.0.1:3199): o modelo substituto.
 //

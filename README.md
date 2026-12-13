@@ -109,11 +109,10 @@ Rascunho, revisão recusada e sugestão apenas aberta nunca contam como evidênc
 
 ### Estado atual e configuração mínima
 
-**A revisão ao vivo está desligada por padrão**, por decisão do autor do caso. O interruptor é `IA_MODO`, lido em `lib/ai/estado.ts`. Para ligar:
+**A revisão ao vivo está ligada por padrão.** O interruptor é `IA_MODO`, lido em `lib/ai/estado.ts`. O que ela precisa para funcionar:
 
-1. Definir `IA_MODO=ativa` nas variáveis de ambiente do servidor (na Vercel: Settings, Environment Variables).
-2. Ter uma credencial válida no servidor. Na Vercel, nenhuma variável é necessária: o deployment se autentica no AI Gateway pelo token OIDC do projeto, e o time precisa ter crédito no AI Gateway. Fora da Vercel, `AI_GATEWAY_API_KEY` ou `ANTHROPIC_API_KEY`.
-3. Fazer um novo deploy.
+1. Uma credencial válida no servidor. Na Vercel, nenhuma variável é necessária: o deployment se autentica no AI Gateway pelo token OIDC do projeto, e o time precisa ter crédito no AI Gateway. Fora da Vercel, `AI_GATEWAY_API_KEY` ou `ANTHROPIC_API_KEY`.
+2. Para desligar sem mudar o código: `IA_MODO=inativa` nas variáveis de ambiente do servidor (na Vercel: Settings, Environment Variables) e um novo deploy.
 
 Variáveis opcionais em `.env.example`. As credenciais ficam só no servidor.
 
@@ -158,7 +157,7 @@ node tests/navegador/modelo-substituto.mjs
 ```
 
 ```bash
-npx next build && npx next start -p 3100
+npx next build && IA_MODO=inativa npx next start -p 3100
 ```
 
 ```bash
@@ -178,9 +177,9 @@ Executado localmente em 13/Dez de 2026.
 | Tipos | `npm run typecheck` | Sem erros. |
 | Testes de lógica | `npm test` | 42 de 42. |
 | Build de produção | `next build` | Concluído. |
-| 15 cenários no navegador, com a revisão desligada e com o modelo substituto | `npm run test:navegador` | 698 de 698 verificações. |
+| 15 cenários no navegador, com a revisão desligada (`IA_MODO=inativa`) e com o modelo substituto | `npm run test:navegador` | 698 de 698 verificações. |
 | Telas em 1366×768, 768×1024 e celular (390×844) | Cenário 15 e conferência visual das capturas | Sem rolagem horizontal e sem botão cortado. No Evento 1 em 1366×768, os dois indicadores aparecem sem rolar. |
-| Chamada a um modelo real com as instruções da V4 | Não executada: a revisão ao vivo está desligada e este ambiente não tem credencial | **Não verificado.** |
+| Chamada a um modelo real com as instruções da V4 | Não executada antes da publicação: o ambiente de desenvolvimento não tem credencial | **Não verificado neste registro.** A revisão ao vivo foi ligada por padrão depois, a pedido do autor; o primeiro teste com o modelo real acontece no site publicado. |
 | Publicação da V4 | Envio ao `main` em 13/Dez de 2026, a pedido do autor, com a revisão ao vivo desligada | A conferência do site publicado foi feita depois deste registro e não consta aqui. |
 
 O que os 15 cenários cobrem: abertura, nomes, títulos e subtítulos; os sete eventos nas duas personas e nas duas telas; Evento 1 em 1366×768; o fluxo do WhatsApp com a prévia antes e depois do envio (X, Escape, clique fora, foco e rolagem) e nenhuma chamada de IA; privacidade da Maria; Evento 3; o e-mail com a revisão desligada; revisão aceita; revisão recusada com “Enviar meu rascunho”; texto próprio completo, sugestão ajustada, texto sem relação e datas erradas; edição que invalida a revisão, resposta atrasada, erro do serviço, cinco respostas inválidas do modelo, marcação tratada como texto; tempo esgotado e sem conexão; Evento 5; as três decisões e a troca de decisão; refazer o e-mail; voltar, avançar, recarregar, reiniciar e dados salvos antigos.
@@ -201,7 +200,7 @@ Não há script de lint no projeto.
 **Decisões do autor do caso**
 
 - Especificação consolidada da V4: empresa GC Software, agente People OS, João como Analista Júnior, textos exatos, fluxo roteirizado do WhatsApp, revisão ao vivo só no e-mail, três níveis de atuação, visão da liderança restrita à equipe da Maria.
-- Manter a revisão ao vivo desligada por enquanto.
+- Manter a revisão ao vivo desligada durante a revisão do conteúdo e, depois da publicação da V4, ligá-la por padrão.
 
 **Decisões tomadas durante a implementação (pelo agente de programação), sujeitas à revisão do autor**
 
