@@ -5,8 +5,8 @@ import { dataLongaMaiuscula } from "@/lib/datas";
 import { LIMITE_PARA_JOAO, efeitosDaDecisao, recomendacao } from "@/lib/delegacao";
 import { dicas } from "@/lib/dicas";
 import { CATEGORIAS, ROTULO_CATEGORIA, equipe } from "@/lib/equipe";
-import { AGENTE, EMPRESA, ROTULO_DO_REGISTRO, SUGESTAO_CLIENTE_B } from "@/lib/records";
-import { PASSOS, PASSO_CLIENTE_B, podeEscrever, refazerEmail, registroEnviado, type Sessao } from "@/lib/sessao";
+import { AGENTE, EMAILS_CLIENTE_A, EMPRESA, ROTULO_DO_REGISTRO, SUGESTAO_CLIENTE_B } from "@/lib/records";
+import { PASSOS, PASSO_CLIENTE_A, PASSO_CLIENTE_B, podeEscrever, refazerEmail, registroEnviado, type Sessao } from "@/lib/sessao";
 import { CONVERSA, LEITURA_LOCAL, PERGUNTA_CLIENTE_A, QUINZENA_ABERTA, RESPOSTA_CLIENTE_A, RESUMO_CLIENTE_A, SEM_RELACAO_COM_EMAIL, feedbackDoEnvio } from "@/lib/textos";
 import { Fonte } from "./base";
 import { useApp } from "./contexto";
@@ -55,16 +55,12 @@ function ConversaClienteA({ s }: { s: Sessao }) {
     <>
       <Dia data="2026-09-03" />
       <Mensagem de="agente" quando="09h02">
-        <p>{PERGUNTA_CLIENTE_A.abertura}</p>
-        <ul>
-          {PERGUNTA_CLIENTE_A.emails.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
-        <p>{PERGUNTA_CLIENTE_A.pergunta}</p>
+        {PERGUNTA_CLIENTE_A.map((p) => (
+          <p key={p}>{p}</p>
+        ))}
         <div className="linha-botoes">
           <button type="button" className="botao" onClick={() => abrirFonte("emails-cliente-a")}>
-            Ver os 3 e-mails
+            Ver os {EMAILS_CLIENTE_A.length} e-mails
           </button>
         </div>
       </Mensagem>
@@ -85,7 +81,7 @@ function ConversaClienteA({ s }: { s: Sessao }) {
         </>
       )}
 
-      {s.passo === 1 && <CompositorRegistro />}
+      {s.passo === PASSO_CLIENTE_A && <CompositorRegistro />}
     </>
   );
 }
@@ -202,14 +198,19 @@ function ConversaAdocao() {
   );
 }
 
-/** Eventos 6 e 7: a segunda medição e, se houver, a decisão da Maria. */
+/**
+ * Evento 5.1 em diante: a mensagem da segunda medição, uma vez só. Nos Eventos 6 e 7,
+ * a mesma mensagem continua na conversa e, se a Maria já decidiu, vem a decisão depois dela.
+ */
 function ConversaSegundaMedicao({ s }: { s: Sessao }) {
   const efeito = efeitosDaDecisao(s);
   return (
     <>
       <Dia data="2026-10-30" />
       <Mensagem de="agente" quando="17h05">
-        <p>{CONVERSA.segundaMedicao}</p>
+        {CONVERSA.segundaMedicao.map((p) => (
+          <p key={p}>{p}</p>
+        ))}
         <div className="linha-botoes">
           <Fonte id="uso-cliente-b" rotulo="Ver as duas medições" />
         </div>

@@ -10,7 +10,7 @@
 
 import { pct } from "./datas";
 import { COM_APOIO, ausentes, classificar, pontos, pontosNegados, presentes, type Aplicacao } from "./email";
-import { adocao, prazos } from "./kpi";
+import { adocao, nivelAlcancado, prazos } from "./kpi";
 import { ACOMPANHAMENTO_ATUAL, KPIS, META_ADOCAO, NIVEL_ROTULO, PESSOAS, type FonteId } from "./records";
 import { decisaoVigente, envio, type Envio, type NivelAtuacao, type Sessao } from "./sessao";
 
@@ -86,20 +86,30 @@ export interface Recomendacao {
   nivel: NivelAtuacao;
   /** O parágrafo de situação: quatro frases, cada uma com a sua evidência. */
   porQue: { texto: string; fontes: FonteId[] }[];
-  /** Por que um nível intermediário, quando a pontualidade já alcança a referência de Sênior. */
-  ressalva: string | null;
   texto: string;
 }
 
 const NIVEL_POR_APLICACAO: Record<Aplicacao, NivelAtuacao> = { completa: "pleno", parcial: "pleno", nao_demonstrada: "junior" };
 
-const TEXTO: Record<Aplicacao, string> = {
-  completa:
-    "Recomendo que João planeje e conduza a próxima implantação, com revisão do cronograma pela Maria antes de confirmar as datas com o cliente. Essa experiência permitirá observar como ele atua com mais autonomia.",
-  parcial:
-    "Recomendo que João planeje e conduza a próxima implantação, com revisão do cronograma pela Maria antes de confirmar as datas com o cliente. Nessa revisão, vale conferir como ele comunica ao cliente o que depende de cada prazo.",
-  nao_demonstrada:
-    "Recomendo manter o nível atual de acompanhamento na próxima implantação. A iniciativa no treinamento é um bom sinal. Falta observar João antecipando a um cliente o prazo, o que depende dele e o impacto de um atraso.",
+/** "João atingiu as referências de Pleno nos dois indicadores", a partir dos resultados calculados. */
+function referenciasAtingidas(prazo: number, uso: number | null): string {
+  const np = nivelAlcancado(prazo, "prazos");
+  const na = uso === null ? null : nivelAlcancado(uso, "adocao");
+  const ref = (n: NivelAtuacao | "abaixo") => (n === "abaixo" ? "ficou abaixo da referência de Júnior" : `atingiu a referência de ${NIVEL_ROTULO[n]}`);
+  if (na === null) return `João ${ref(np)} em ${KPIS.prazos.nome}`;
+  if (np === na && np !== "abaixo") return `João atingiu as referências de ${NIVEL_ROTULO[np]} nos dois indicadores`;
+  return `João ${ref(np)} em ${KPIS.prazos.nome} e ${ref(na)} em ${KPIS.adocao.nome}`;
+}
+
+const INICIATIVA = "demonstrou iniciativa ao investigar a baixa participação no treinamento";
+const PLENO = "Como ainda não conduziu o planejamento de uma implantação, recomendo que assuma essa responsabilidade com revisão prévia do cronograma pela Maria.";
+
+/** A recomendação em texto. O nível depende do e-mail de fato enviado; os indicadores entram como contexto. */
+const TEXTO: Record<Aplicacao, (indicadores: string) => string> = {
+  completa: (i) => `${i} e ${INICIATIVA}. ${PLENO}`,
+  parcial: (i) => `${i} e ${INICIATIVA}. ${PLENO} Nessa revisão, vale conferir como ele comunica ao cliente o que depende de cada prazo.`,
+  nao_demonstrada: (i) =>
+    `${i} e ${INICIATIVA}. Mesmo assim, recomendo manter o nível atual de acompanhamento na próxima implantação: falta observar João antecipando a um cliente o prazo, o que depende dele e o impacto de um atraso.`,
 };
 
 /** Só existe quando há e-mail enviado, isto é, do Evento 4 em diante. A tela só a mostra no Evento 6. */
@@ -111,7 +121,6 @@ export function recomendacao(s: Sessao): Recomendacao | null {
   const p = prazos("2026-10-30");
   const u = adocao("2026-10-30");
   const [m1, m2] = u.estado === "medido" ? u.janelas : [];
-  const prazoSenior = p.valor >= KPIS.prazos.metas.senior;
 
   return {
     aplicacao,
@@ -122,11 +131,7 @@ export function recomendacao(s: Sessao): Recomendacao | null {
       { texto: "Por iniciativa própria, investigou a ausência de algumas equipes no treinamento.", fontes: ["emails-adocao"] },
       { texto: m1 && m2 ? `A adoção passou de ${pct(m1.num, m1.den)} para ${pct(m2.num, m2.den)}, acima da meta de ${META_ADOCAO}%.` : "", fontes: ["uso-cliente-b"] },
     ],
-    ressalva:
-      nivel === "pleno" && prazoSenior
-        ? `A pontualidade de ${pct(p.num, p.den)} alcança a referência de ${NIVEL_ROTULO.senior}, mas João ainda não planejou uma implantação nem combinou datas com um cliente. Por isso, a recomendação é um nível intermediário.`
-        : null,
-    texto: TEXTO[aplicacao],
+    texto: TEXTO[aplicacao](referenciasAtingidas(p.valor, u.estado === "medido" ? u.atual.valor : null)),
   };
 }
 

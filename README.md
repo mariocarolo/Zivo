@@ -1,4 +1,4 @@
-# GC Software · Performance contínua com Zivo (protótipo, revisão V4)
+# GC Software · Performance contínua com Zivo (protótipo, revisão V5)
 
 Protótipo para o caso **Rethinking Performance Management** (Forward Deployed, Zivo). O enunciado está em `Case-Study-FD-Zivo.pdf`.
 
@@ -8,7 +8,7 @@ Tudo aqui é fictício: a GC Software, o Cliente A e o Cliente B, as pessoas, os
 
 Substituir o ciclo semestral de avaliação por um acompanhamento contínuo de desempenho, baseado em situações reais do trabalho. A IA identifica oportunidades de desenvolvimento, oferece orientações e acompanha a aplicação delas. Os gestores concentram a atenção nas decisões que exigem julgamento humano. Promoções e remuneração continuam em processos formais.
 
-## Estrutura: três capítulos, sete eventos
+## Estrutura: três capítulos, sete eventos e o passo 5.1
 
 João é Analista Júnior de Implantação. Maria é a gestora dele e de outras nove pessoas: hoje ela planeja as implantações e combina os cronogramas com os clientes, e João executa.
 
@@ -19,20 +19,24 @@ João é Analista Júnior de Implantação. Maria é a gestora dele e de outras 
 | | 3 | Semana 4 · sexta, 04/Set | Painel da Maria | O que chegou à Maria? |
 | 2. Desenvolver o colaborador | 4 | Semana 6 · segunda, 14/Set (e 21/Set depois do envio) | Slack do João | Como transformar feedback em ação? |
 | | 5 | Semana 10 · sexta, 16/Out | Slack do João | Como avaliar um comportamento humano com IA? |
+| | 5.1 | Semana 12 · sexta, 30/Out | Slack do João | O que aconteceu duas semanas depois? |
 | 3. Tomar melhores decisões | 6 | Semana 12 · sexta, 30/Out | Painel da Maria | João está pronto para assumir mais responsabilidades? |
 | | 7 | Semana 12 · sexta, 30/Out | Visão da liderança | O que a liderança consegue enxergar sem esperar o fim do semestre? |
+
+O Evento 5.1 é um passo entre os Eventos 5 e 6: mostra a segunda medição de adoção e o reconhecimento da iniciativa do João. Os eventos principais continuam sendo sete, e o 6 e o 7 mantêm os números. A recomendação e a decisão da Maria só aparecem no Evento 6.
 
 **Próximo evento** e **Evento anterior** andam no roteiro sem apagar as escolhas, e nenhuma tela mostra algo que ainda não aconteceu naquela data. **Reiniciar** apaga a sessão deste navegador. Dois eventos pedem uma ação antes de avançar: enviar o arquivo no Evento 2 e enviar o e-mail no Evento 4.
 
 ## Como testar em 8 a 10 minutos
 
 1. **Abertura e Evento 1.** Clique em **Conhecer a Demo**. Veja as responsabilidades do João, os dois clientes e os dois indicadores.
-2. **Evento 2.** Abra **Ver os 3 e-mails**, clique em **Anexar arquivo**, clique na miniatura para ver a captura de WhatsApp e depois em **Enviar**. Leia a resposta do People OS.
+2. **Evento 2.** Abra **Ver os 2 e-mails**, clique em **Anexar arquivo**, clique na miniatura para ver a captura de WhatsApp e depois em **Enviar**. Leia a resposta do People OS.
 3. **Evento 3.** Como Maria, veja os totais da equipe e abra **Ver detalhes**. Ela lê um resumo, nunca a captura nem a conversa.
 4. **Evento 4.** Abra o e-mail sugerido. Envie como está, ou apague parte do texto e clique em **Revisar com People OS**. Com a revisão ao vivo ligada, escolha entre **Enviar sugestão** e **Enviar meu rascunho**. Depois do envio, a conversa mostra a cópia do e-mail, o retorno do People OS e o resultado de 21/Set.
 5. **Evento 5.** Leia a mensagem de 16/Out e abra **Ver o e-mail e a resposta do Bruno**.
-6. **Evento 6.** Como Maria, leia a recomendação e registre um dos três níveis de atuação. Troque para o João e veja o que ele recebe. Use **Alterar decisão** para ver tudo mudar junto.
-7. **Evento 7.** Veja a equipe da Maria na visão da liderança.
+6. **Evento 5.1.** Leia a mensagem de 30/Out sobre a segunda medição e abra **Ver as duas medições**.
+7. **Evento 6.** Como Maria, leia a recomendação e registre um dos três níveis de atuação. Troque para o João e veja o que ele recebe. Use **Alterar decisão** para ver tudo mudar junto.
+8. **Evento 7.** Veja a equipe da Maria na visão da liderança.
 
 Para ensaiar a revisão, um rascunho curto que funciona bem (não vem preenchido e não há botão para ele):
 
@@ -50,11 +54,13 @@ Consegue confirmar o envio?
 
 São dois indicadores.
 
-**Gestão de Prazos:** etapas com prazo já vencido que foram concluídas dentro do prazo combinado com o cliente. O progresso do projeto é outra conta (por exemplo, “4/10 etapas concluídas” e “4/4 etapas concluídas dentro do prazo”).
+**Gestão de Prazos:** etapas com prazo já vencido que foram concluídas dentro do prazo combinado com o cliente. O progresso do projeto é outra conta (por exemplo, “4/7 etapas concluídas” e “4/4 etapas concluídas dentro do prazo”). São 7 etapas no Cliente A e 6 no Cliente B, todas com nome. A única etapa atrasada é o teste do pedido de compra do Cliente A (previsto para 31/Ago, feito em 02/Set). O prazo da planilha de fornecedores, a importação pela Engenharia e as medições de adoção continuam nos registros, como detalhes de apoio do cronograma, e não contam como etapas.
 
 | Data | 21/Ago | 03/Set | 04/Set | 14/Set | 21/Set | 16/Out | 30/Out |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Consolidado | 4/4 (100%) | 8/9 (88,9%) | 9/10 (90%) | 11/12 (91,7%) | 14/15 (93,3%) | 18/19 (94,7%) | 19/20 (95%) |
+| Consolidado | 4/4 (100%) | 5/6 (83%) | 6/7 (86%) | 8/9 (89%) | 10/11 (91%) | 12/13 (92%) | 12/13 (92%) |
+
+As telas mostram a porcentagem em número inteiro (12/13 = 92,3%, mostrado como 92%). A comparação com as referências por senioridade usa o valor exato. No fechamento, os dois indicadores ficam na referência de Pleno: Gestão de Prazos em 92% (12/13) e Adoção do Cliente em 82% (41/50).
 
 **Adoção do Cliente:** usuários habilitados que fizeram ao menos um pedido de compra real pelo sistema em 14 dias. Meta acordada com o Cliente B: 75%. Antes da primeira medição, a tela diz “Aguardando medição”.
 
@@ -67,7 +73,7 @@ São dois indicadores.
 
 ## O que acontece em cada parte
 
-**Cliente A (Evento 2).** O teste aconteceu dois dias úteis depois do previsto. O People OS mostra os três e-mails do projeto e pergunta ao João se houve aviso por outro canal antes de concluir. O fluxo do WhatsApp é todo roteirizado: a captura é um arquivo do próprio protótipo, o visitante não envia arquivos e nenhum modelo é chamado. A resposta do People OS é um texto fixo. O arquivo fica só na conversa do João.
+**Cliente A (Evento 2).** O teste aconteceu dois dias úteis depois do previsto. O People OS conferiu os dois e-mails do João para o André (o pedido da planilha e o reforço do pedido), não encontrou nenhuma comunicação sobre as consequências de um eventual atraso no envio da planilha de fornecedores e pergunta ao João se houve aviso por outro canal antes de concluir. O atraso no envio da planilha e o atraso do teste são tratados como dois eventos diferentes. O fluxo do WhatsApp é todo roteirizado: a captura é um arquivo do próprio protótipo, o visitante não envia arquivos e nenhum modelo é chamado. A resposta do People OS é um texto fixo. O arquivo fica só na conversa do João.
 
 **Visão da Maria (Evento 3).** Dez pessoas em quatro categorias que não se sobrepõem: prontos para assumir mais responsabilidades, intervenção recomendada, em acompanhamento e sem necessidade de intervenção. João é o único caso com história; os outros nove aparecem só nos totais (base fixa de 1, 1, 2 e 5). O raciocínio aparece uma vez, em “Por quê”, com as evidências de cada frase. A fila da Engenharia aparece só aqui, como “Contexto fora do controle do João”.
 
@@ -85,7 +91,9 @@ Rascunho, revisão recusada e sugestão apenas aberta nunca contam como evidênc
 
 **Iniciativa no treinamento (Evento 5).** Uma evidência separada do e-mail da planilha, em qualquer caminho. No treinamento presencial de 13/Out, João percebeu a ausência de algumas equipes e escreveu ao Bruno por iniciativa própria. Bruno respondeu em 14/Out que o convite não havia chegado a todos e que já tinha encaminhado o material. A primeira medição saiu em 16/Out. As telas não dizem que João conhecia o resultado antes da medição nem que a ação dele causou o aumento posterior.
 
-**Decisão da Maria (Evento 6).** “Nível de atuação na próxima implantação”, com três opções: Júnior (manter o acompanhamento atual), Pleno (João planeja e conduz; Maria revisa o cronograma antes de ele confirmar as datas com o cliente) e Sênior (João conduz com acompanhamento pontual). A recomendação é regra em código (`lib/delegacao.ts`): Pleno quando o aprendizado foi aplicado, Pleno com ressalva quando foi aplicado em parte, Júnior quando não ficou demonstrado. A Maria sempre tem as três opções e a palavra final. O cargo do João continua sendo Analista Júnior de Implantação. A decisão atualiza a equipe, o Slack dos dois, o painel do João e a visão da liderança; trocar a decisão troca tudo junto. Refazer o e-mail apaga a decisão, porque ela foi tomada com base em outra mensagem.
+**Segunda medição (Evento 5.1).** Em 30/Out, o People OS conta ao João que a adoção passou de 38% para 82% e reconhece a iniciativa dele no treinamento. A mensagem não atribui a melhora só a essa iniciativa. Para a Maria, João segue em acompanhamento até o Evento 6; nenhuma recomendação aparece antes.
+
+**Decisão da Maria (Evento 6).** “Nível de atuação na próxima implantação”, com três opções: Júnior (manter o acompanhamento atual), Pleno (João planeja e conduz; Maria revisa o cronograma antes de ele confirmar as datas com o cliente) e Sênior (João conduz com acompanhamento pontual). A recomendação é regra em código (`lib/delegacao.ts`): Pleno quando o aprendizado foi aplicado, Pleno com ressalva quando foi aplicado em parte, Júnior quando não ficou demonstrado. O texto diz quais referências os indicadores atingiram (calculado, não escrito à mão) e, no caminho padrão, recomenda que João assuma o planejamento de uma implantação com revisão prévia do cronograma pela Maria. A Maria sempre tem as três opções e a palavra final. O cargo do João continua sendo Analista Júnior de Implantação. A decisão atualiza a equipe, o Slack dos dois, o painel do João e a visão da liderança; trocar a decisão troca tudo junto. Refazer o e-mail apaga a decisão, porque ela foi tomada com base em outra mensagem.
 
 **Liderança (Evento 7).** Só a equipe de dez pessoas da Maria, com os mesmos totais que ela vê, uma linha de progresso quando o e-mail enviado a sustenta e o impacto esperado para gestores, colaboradores e liderança.
 
@@ -168,21 +176,22 @@ IA_MODO=ativa ANTHROPIC_API_KEY=substituto ANTHROPIC_BASE_URL=http://127.0.0.1:3
 npm run test:navegador
 ```
 
-## Registro de verificação (V4)
+## Registro de verificação (V5)
 
-Executado localmente em 13/Dez de 2026.
+Executado localmente em 14/Dez de 2026, depois dos quatro ajustes da V5.
 
 | O quê | Como | Resultado |
 | --- | --- | --- |
 | Tipos | `npm run typecheck` | Sem erros. |
-| Testes de lógica | `npm test` | 42 de 42. |
+| Testes de lógica | `npm test` | 47 de 47. |
 | Build de produção | `next build` | Concluído. |
-| 15 cenários no navegador, com a revisão desligada (`IA_MODO=inativa`) e com o modelo substituto | `npm run test:navegador` | 698 de 698 verificações. |
-| Telas em 1366×768, 768×1024 e celular (390×844) | Cenário 15 e conferência visual das capturas | Sem rolagem horizontal e sem botão cortado. No Evento 1 em 1366×768, os dois indicadores aparecem sem rolar. |
-| Chamada a um modelo real com as instruções da V4 | Não executada antes da publicação: o ambiente de desenvolvimento não tem credencial | **Não verificado neste registro.** A revisão ao vivo foi ligada por padrão depois, a pedido do autor; o primeiro teste com o modelo real acontece no site publicado. |
-| Publicação da V4 | Envio ao `main` em 13/Dez de 2026, a pedido do autor, com a revisão ao vivo desligada | A conferência do site publicado foi feita depois deste registro e não consta aqui. |
+| 15 cenários no navegador, com a revisão desligada (`IA_MODO=inativa`) e com o modelo substituto | `npm run test:navegador` | 839 de 839 verificações. |
+| Telas em 1366×768, 768×1024 e celular (390×844) | Cenário 15 e conferência visual das capturas | Sem rolagem horizontal e sem botão cortado, em todos os eventos, inclusive o 5.1. |
+| Captura de WhatsApp | Gerada de novo por `scripts/gerar-exemplos.mjs` e conferida visualmente | Mesmo tamanho (1206×688), com a mensagem nova. |
+| Chamada a um modelo real | Não executada na V5: nenhum arquivo da revisão ao vivo foi alterado | **Não verificado de novo.** A última conferência com o modelo real foi feita no site publicado da V4, em 13/Dez de 2026 (oito chamadas diretas à rota e três fluxos no navegador). |
+| Publicação da V5 | Não consta deste registro | A conferência do site publicado, se houver, é posterior a este registro. |
 
-O que os 15 cenários cobrem: abertura, nomes, títulos e subtítulos; os sete eventos nas duas personas e nas duas telas; Evento 1 em 1366×768; o fluxo do WhatsApp com a prévia antes e depois do envio (X, Escape, clique fora, foco e rolagem) e nenhuma chamada de IA; privacidade da Maria; Evento 3; o e-mail com a revisão desligada; revisão aceita; revisão recusada com “Enviar meu rascunho”; texto próprio completo, sugestão ajustada, texto sem relação e datas erradas; edição que invalida a revisão, resposta atrasada, erro do serviço, cinco respostas inválidas do modelo, marcação tratada como texto; tempo esgotado e sem conexão; Evento 5; as três decisões e a troca de decisão; refazer o e-mail; voltar, avançar, recarregar, reiniciar e dados salvos antigos.
+O que os 15 cenários cobrem: abertura, nomes, títulos e subtítulos; os sete eventos e o passo 5.1 nas duas personas e nas duas telas; Evento 1 em 1366×768; o fluxo do WhatsApp com a prévia antes e depois do envio (X, Escape, clique fora, foco e rolagem) e nenhuma chamada de IA; privacidade da Maria; Evento 3; o e-mail com a revisão desligada; revisão aceita; revisão recusada com “Enviar meu rascunho”; texto próprio completo, sugestão ajustada, texto sem relação e datas erradas; edição que invalida a revisão, resposta atrasada, erro do serviço, cinco respostas inválidas do modelo, marcação tratada como texto; tempo esgotado e sem conexão; Evento 5; o Evento 5.1 (mensagem exata, as duas medições, ida e volta, sem recomendação antes do Evento 6, sem mensagem duplicada); os dois e-mails do Cliente A e a ausência de qualquer referência ao terceiro; as três decisões e a troca de decisão; refazer o e-mail; voltar, avançar, recarregar, reiniciar e dados salvos antigos.
 
 Não há script de lint no projeto.
 
@@ -212,9 +221,29 @@ Não há script de lint no projeto.
 - Na falha da revisão, “Enviar a sugestão original” envia direto, sem alterar o rascunho.
 - Remoção de estilos de versões antigas que não eram mais usados, conferida por comparação de capturas antes e depois.
 
+## Mudanças da V5
+
+Pedido do autor do caso: quatro ajustes pontuais, sem mexer na revisão ao vivo do e-mail.
+
+1. **E-mails do Cliente A.** Ficaram dois e-mails do João para o André (24/Ago e 26/Ago). O terceiro saiu, com tudo o que falava dele. A mensagem inicial do People OS no Evento 2 é o texto novo.
+2. **WhatsApp.** A mensagem de 25/Ago mudou, e a captura foi gerada de novo. A resposta do People OS depois do anexo é a mesma.
+3. **Evento 5.1.** Passo novo entre os Eventos 5 e 6, no Slack do João, com a segunda medição e o reconhecimento da iniciativa.
+4. **Etapas.** 7 no Cliente A e 6 no Cliente B, todas com nome. Fechamento em 12/13 (92%) e 41/50 (82%), os dois na referência de Pleno. A explicação de que a pontualidade alcançava a referência de Sênior saiu.
+
+Decisões tomadas pelo agente de programação nesta versão, sujeitas à revisão do autor:
+
+- Quais etapas genéricas saíram e os nomes das que ficaram (“Reunião de início do projeto”, “Usuários e perfis de acesso cadastrados”, “Ajustes do teste concluídos”).
+- As porcentagens das telas passaram a ser mostradas em número inteiro; a comparação com as referências usa o valor exato.
+- No Evento 5.1, a Maria vê o resultado da segunda medição e “Nenhuma ação sua é necessária por enquanto”; João segue em acompanhamento até o Evento 6.
+- Nos caminhos em que o e-mail enviado não demonstra o aprendizado, a recomendação continua sendo Júnior, e o texto passou a dizer que os indicadores atingem a referência de Pleno “mesmo assim”.
+- O resumo que a Maria recebe sobre o Cliente A foi reescrito para separar o atraso no envio da planilha do atraso do teste.
+- Sessões salvas pela versão anterior são descartadas (o visitante recomeça da abertura), porque a numeração interna dos passos mudou.
+
+Não foram alterados: `lib/ai/*`, `app/api/revisao`, `lib/email.ts`, `components/EditorEmail.tsx`, variáveis de ambiente e configuração da IA.
+
 ## Limites conhecidos
 
-- Nenhuma chamada a um modelo real foi feita com as instruções desta versão. O comportamento do modelo (aceitar redações equivalentes, manter o texto curto, resistir a instruções embutidas no rascunho) está especificado na instrução e contido pela conferência em código, mas não foi medido.
+- A revisão ao vivo foi conferida com o modelo real só em uma amostra pequena, no site publicado da V4 (rascunho curto, texto completo, texto sem relação, data errada, instrução embutida, redação equivalente e fato fora do cronograma). Isso não é uma medição de qualidade: o comportamento do modelo continua contido pela conferência em código.
 - A verificação local, usada quando a revisão ao vivo não responde, procura palavras e datas. Ela não reconhece toda redação equivalente e, na dúvida, deixa o ponto como não confirmado.
 - A conferência do “sim” do modelo usa palavras-âncora em português. Reduz o risco de crédito indevido; não o elimina.
 - A procedência compara textos; não sabe quem digitou.

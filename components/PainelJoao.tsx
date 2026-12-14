@@ -10,7 +10,7 @@ import { focoJoao, observamos, projetos, type Projeto } from "@/lib/textos";
 import { Fonte, Fontes } from "./base";
 import { useApp } from "./contexto";
 
-/** As dez etapas do projeto, uma marca por etapa: concluída no prazo, concluída com atraso ou ainda por vir. */
+/** As etapas do projeto, uma marca por etapa: concluída no prazo, concluída com atraso ou ainda por vir. */
 function Etapas({ cliente, hoje }: { cliente: Cliente; hoje: string }) {
   const etapas = ETAPAS.filter((e) => e.cliente === cliente);
   const estado = (e: (typeof etapas)[number]) => (e.realizado > hoje ? "futura" : e.realizado <= prazoDaEtapa(e) ? "ok" : "atraso");
@@ -30,7 +30,7 @@ function Etapas({ cliente, hoje }: { cliente: Cliente; hoje: string }) {
 }
 
 /**
- * Um projeto: progresso (etapas concluídas, de dez) e pontualidade (das etapas com prazo
+ * Um projeto: progresso (etapas concluídas, do total do projeto) e pontualidade (das etapas com prazo
  * já vencido, quantas saíram dentro dele). São contas diferentes, as duas na data do evento.
  */
 function CartaoProjeto({ x, hoje }: { x: Projeto; hoje: string }) {

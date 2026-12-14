@@ -14,6 +14,7 @@ import { adocao, prazos } from "./kpi";
 import { AGENTE, META_ADOCAO, PESSOAS } from "./records";
 import { pct } from "./datas";
 import { envio, hojeMaria, momento, momentoMaria, type Sessao } from "./sessao";
+import { RESUMO_CLIENTE_A } from "./textos";
 
 export type Categoria = "prontos" | "intervencao" | "acompanhamento" | "sem_intervencao";
 
@@ -65,7 +66,7 @@ function joao(s: Sessao, m: number): JoaoNaEquipe {
   }
   if (m <= 2) {
     return acompanha(
-      "O teste do Cliente A atrasou dois dias úteis. João avisou o cliente antes do prazo, de forma genérica.",
+      RESUMO_CLIENTE_A,
       `${SEM_ACAO} O ${AGENTE} já orientou o João e acompanha a próxima entrega parecida, no Cliente B.`,
       true,
     );
@@ -93,6 +94,16 @@ function joao(s: Sessao, m: number): JoaoNaEquipe {
     return acompanha(
       `Adoção do Cliente B em 38% na primeira medição, abaixo da meta de ${META_ADOCAO}%. João já havia investigado, por iniciativa própria, a ausência de equipes no treinamento.`,
       "Acompanhar a segunda medição, em 30/Out.",
+    );
+  }
+
+  if (m === 6) {
+    // Evento 5.1: a segunda medição fechou, e a recomendação sobre a próxima implantação ainda não foi apresentada.
+    const u = adocao(hojeMaria(s));
+    const resultado = u.estado === "medido" ? pct(u.atual.num, u.atual.den) : "";
+    return acompanha(
+      `Adoção do Cliente B em ${resultado} na segunda medição, acima da meta de ${META_ADOCAO}%. João havia investigado, por iniciativa própria, a ausência de equipes no treinamento.`,
+      SEM_ACAO,
     );
   }
 

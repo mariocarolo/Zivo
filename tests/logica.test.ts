@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LIMITE_DA_DECISAO, NIVEIS, ORDEM_NIVEIS, aplicacaoNoClienteB, efeitosDaDecisao, recomendacao } from "../lib/delegacao";
+import { pct } from "../lib/datas";
 import { dicas } from "../lib/dicas";
 import {
   AVALIACAO_DA_REVISAO,
@@ -22,10 +23,10 @@ import {
   type RevisaoModelo,
 } from "../lib/email";
 import { CATEGORIAS, equipe } from "../lib/equipe";
-import { adocao, prazos } from "../lib/kpi";
+import { adocao, nivelAlcancado, prazos } from "../lib/kpi";
 import { IMPACTO_ESPERADO, lideranca, progressoNoClienteB } from "../lib/lideranca";
 import * as registros from "../lib/records";
-import { EMAILS_ADOCAO, EMPRESA, AGENTE, KPIS, META_ADOCAO, PESSOAS, SUGESTAO_CLIENTE_B, WHATSAPP_EXEMPLO } from "../lib/records";
+import { EMAILS_ADOCAO, EMAILS_CLIENTE_A, EMPRESA, AGENTE, ETAPAS, FONTES, KPIS, META_ADOCAO, PESSOAS, SUGESTAO_CLIENTE_B, WHATSAPP_EXEMPLO } from "../lib/records";
 import {
   PASSOS,
   PASSO_ADOCAO,
@@ -34,6 +35,9 @@ import {
   PASSO_DECISAO,
   PASSO_EQUIPE,
   PASSO_LIDERANCA,
+  PASSO_MEDICAO2,
+  TOTAL_EVENTOS,
+  VERSAO,
   comEnvio,
   decisaoVigente,
   envio,
@@ -49,7 +53,7 @@ import {
   type Sessao,
 } from "../lib/sessao";
 import * as textos from "../lib/textos";
-import { CONVERSA, RESPOSTA_CLIENTE_A, feedbackDoEnvio, focoJoao, observamos, posicaoDoJoao, projetos, referencias, relatorioMaria } from "../lib/textos";
+import { CONVERSA, PERGUNTA_CLIENTE_A, RESPOSTA_CLIENTE_A, RESUMO_CLIENTE_A, feedbackDoEnvio, focoJoao, observamos, posicaoDoJoao, projetos, referencias, relatorioMaria } from "../lib/textos";
 
 /* ------------------------------ Apoio ------------------------------ */
 
@@ -100,7 +104,25 @@ test("nenhum registro ou texto fixo cita o nome antigo da empresa nem o rótulo 
   }
 });
 
-test("títulos e subtítulos dos sete eventos são os do roteiro", () => {
+test("sete eventos principais e o passo 5.1 entre os Eventos 5 e 6, sem renumerar os seguintes", () => {
+  assert.equal(TOTAL_EVENTOS, 7);
+  assert.deepEqual(
+    PASSOS.map((p) => p.numero),
+    ["1", "2", "3", "4", "5", "5.1", "6", "7"],
+  );
+  assert.deepEqual([PASSOS[PASSO_ADOCAO].id, PASSOS[PASSO_MEDICAO2].id, PASSOS[PASSO_DECISAO].id, PASSOS[PASSO_LIDERANCA].id], ["adocao", "medicao2", "decisao", "lideranca"]);
+  const p = PASSOS[PASSO_MEDICAO2];
+  assert.equal(p.titulo, "O que aconteceu duas semanas depois?");
+  assert.equal(p.subtitulo, "A segunda medição de adoção foi concluída. Veja como o agente acompanha os resultados e reconhece a iniciativa do João.");
+  assert.deepEqual(p.onde, { persona: "joao", aba: "slack" });
+  // As datas: 16/Out no Evento 5; 30/Out no 5.1, no 6 e no 7.
+  assert.deepEqual(
+    [PASSO_ADOCAO, PASSO_MEDICAO2, PASSO_DECISAO, PASSO_LIDERANCA].map((n) => hojeDe(comEmail(n))),
+    ["2026-10-16", "2026-10-30", "2026-10-30", "2026-10-30"],
+  );
+});
+
+test("títulos e subtítulos dos eventos são os do roteiro", () => {
   assert.deepEqual(
     PASSOS.map((p) => p.titulo),
     [
@@ -109,6 +131,7 @@ test("títulos e subtítulos dos sete eventos são os do roteiro", () => {
       "O que chegou à Maria?",
       "Como transformar feedback em ação?",
       "Como avaliar um comportamento humano com IA?",
+      "O que aconteceu duas semanas depois?",
       "João está pronto para assumir mais responsabilidades?",
       "O que a liderança consegue enxergar sem esperar o fim do semestre?",
     ],
@@ -120,7 +143,7 @@ test("títulos e subtítulos dos sete eventos são os do roteiro", () => {
 test("a captura de WhatsApp e a resposta do People OS trazem o texto exato", () => {
   assert.equal(
     WHATSAPP_EXEMPLO.texto,
-    "André, tudo bem? Só reforçando que precisamos receber a planilha até quinta ao meio-dia. Se atrasar, corremos o risco de comprometer o cronograma da implantação. Consegue me confirmar se está tudo certo?",
+    "André, tudo bem? Só reforçando que precisamos receber a planilha até quinta ao meio-dia. É importante pra gente não acabar atrasando as coisas por aqui. Consegue me confirmar se está tudo certo?",
   );
   assert.equal(
     RESPOSTA_CLIENTE_A.analise,
@@ -129,6 +152,44 @@ test("a captura de WhatsApp e a resposta do People OS trazem o texto exato", () 
   assert.equal(
     `${RESPOSTA_CLIENTE_A.dicaRotulo} ${RESPOSTA_CLIENTE_A.dica}`,
     "Dica: ao solicitar uma entrega, explique o prazo, o que depende dela e qual será o impacto de um eventual atraso. Formalize essas informações pelo e-mail do projeto.",
+  );
+});
+
+test("Cliente A: exatamente dois e-mails do João para o André e a pergunta exata do People OS", () => {
+  assert.equal(EMAILS_CLIENTE_A.length, 2);
+  assert.deepEqual(
+    EMAILS_CLIENTE_A.map((e) => e.quando),
+    ["2026-08-24T09:10", "2026-08-26T15:20"],
+  );
+  assert.equal(
+    EMAILS_CLIENTE_A[0].corpo,
+    "André, você consegue me enviar até quinta, 27/Ago, às 12h, a planilha dos fornecedores autorizados de vocês? Precisamos do nome, CNPJ e código interno de cada um. Obrigado, João.",
+  );
+  assert.equal(EMAILS_CLIENTE_A[1].corpo, "André, boa tarde!\n\nVocê conseguiu avançar com o envio da planilha? Seguimos contando com o recebimento até amanhã, às 12h.\n\nObrigado,\nJoão");
+  assert.equal(FONTES["emails-cliente-a"].titulo, "2 e-mails do João para o André");
+  assert.equal(
+    PERGUNTA_CLIENTE_A.join("\n\n"),
+    "João, o teste do Cliente A aconteceu na quarta-feira, 02/Set, dois dias úteis depois do previsto.\n\nConferi os dois e-mails enviados ao André. Você solicitou a planilha e reforçou o pedido, mas não encontrei nenhuma comunicação sobre as consequências de um eventual atraso no envio da planilha de fornecedores.\n\nVocê chegou a avisá-lo por outro canal? Se sim, anexe o registro aqui.",
+  );
+});
+
+test("nenhum texto cita o terceiro e-mail, a explicação depois do prazo ou a ajuda com o formato da planilha", () => {
+  const telas: Sessao[] = [noPasso(0), noPasso(PASSO_CLIENTE_A), noPasso(PASSO_EQUIPE), comEmail(PASSO_CLIENTE_B), comEmail(PASSO_ADOCAO), comEmail(PASSO_MEDICAO2), comEmail(PASSO_DECISAO), comEmail(PASSO_LIDERANCA)];
+  const porEstado = telas.map((s) => JSON.stringify([relatorioMaria({ ...s, persona: "maria" }), equipe(s), referencias(s), observamos(s), focoJoao(s), dicas(s), projetos(s)])).join(" ");
+  const tudo = JSON.stringify(registros) + JSON.stringify(textos) + JSON.stringify(PASSOS) + porEstado;
+  for (const proibido of ["terceiro e-mail", "3º e-mail", "três e-mails", "3 e-mails", "14h05", "formato do arquivo", "conferir o formato", "depois do prazo: você", "duas horas depois"]) {
+    assert.ok(!tudo.includes(proibido), proibido);
+  }
+  // O atraso no envio da planilha e o atraso do teste são dois eventos, ditos separadamente.
+  assert.equal(
+    RESUMO_CLIENTE_A,
+    "A planilha de fornecedores do Cliente A chegou depois do prazo, e o teste aconteceu dois dias úteis depois do previsto. João reforçou o pedido antes do vencimento, mas avisou o cliente só de forma genérica sobre as consequências de um atraso no envio.",
+  );
+  const rel = relatorioMaria(noPasso(PASSO_EQUIPE));
+  assert.equal(rel.porQue[0].texto, "A planilha de fornecedores do Cliente A chegou na segunda, 31/Ago, depois do prazo de quinta, 27/Ago. O teste aconteceu na quarta, 02/Set, dois dias úteis depois do previsto.");
+  assert.equal(
+    rel.porQue[1].texto,
+    "João pediu a planilha e reforçou o pedido antes do prazo. Também avisou o cliente, mas de forma genérica: não explicou a dependência da Engenharia nem as consequências de um atraso no envio.",
   );
 });
 
@@ -171,17 +232,47 @@ test("Gestão de Prazos: só entram as etapas com prazo vencido na data", () => 
     return `${p.num}/${p.den}`;
   };
   assert.equal(em("2026-08-21"), "4/4");
-  assert.equal(em("2026-09-03"), "8/9");
-  assert.equal(em("2026-09-04"), "9/10");
-  assert.equal(em("2026-09-14"), "11/12");
-  assert.equal(em("2026-09-21"), "14/15");
-  assert.equal(em("2026-10-16"), "18/19");
+  assert.equal(em("2026-09-03"), "5/6");
+  assert.equal(em("2026-09-04"), "6/7");
+  assert.equal(em("2026-09-14"), "8/9");
+  assert.equal(em("2026-09-21"), "10/11");
+  assert.equal(em("2026-10-16"), "12/13");
   const fim = prazos("2026-10-30");
-  assert.equal(`${fim.num}/${fim.den}`, "19/20");
-  assert.equal(fim.valor, 95);
+  assert.equal(`${fim.num}/${fim.den}`, "12/13");
+  // 12/13 = 92,3077%: a tela mostra 92% e a comparação com as referências usa o valor exato.
+  assert.equal(fim.valor, 92.3);
+  assert.equal(pct(fim.num, fim.den), "92%");
+  assert.equal(nivelAlcancado(fim.valor, "prazos"), "pleno");
   // O atraso real de dois dias úteis no Cliente A continua contando.
-  assert.equal(fim.porCliente.a!.num, 9);
-  assert.equal(fim.porCliente.b!.num, 10);
+  assert.deepEqual([fim.porCliente.a!.num, fim.porCliente.a!.den], [6, 7]);
+  assert.deepEqual([fim.porCliente.b!.num, fim.porCliente.b!.den], [6, 6]);
+});
+
+test("etapas: sete no Cliente A, seis no Cliente B, todas com nome; só o teste do Cliente A atrasou", () => {
+  const de = (c: "a" | "b") => ETAPAS.filter((e) => e.cliente === c);
+  assert.equal(de("a").length, 7);
+  assert.equal(de("b").length, 6);
+  assert.ok(ETAPAS.every((e) => e.nome.length > 5));
+  assert.deepEqual(
+    de("a").map((e) => e.numero).concat(de("b").map((e) => e.numero)),
+    [1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5, 6],
+  );
+  const atrasadas = ETAPAS.filter((e) => e.realizado > e.combinado);
+  assert.deepEqual(
+    atrasadas.map((e) => [e.cliente, e.nome, e.combinado, e.realizado]),
+    [["a", "Teste do pedido de compra com Compras", "2026-08-31", "2026-09-02"]],
+  );
+  // Os marcos da história continuam com as mesmas datas.
+  const nomes = (c: "a" | "b") => de(c).map((e) => `${e.nome} ${e.combinado}`);
+  assert.ok(nomes("a").includes("Cronograma aceito pelo cliente 2026-08-14"));
+  assert.ok(nomes("a").includes("Treinamento dos aprovadores 2026-09-04"));
+  assert.ok(nomes("b").includes("Cronograma aceito pelo cliente 2026-09-11"));
+  assert.ok(nomes("b").includes("Teste do pedido de compra com Compras 2026-09-21"));
+  assert.ok(nomes("b").includes("Início do uso 2026-10-02"));
+  assert.ok(nomes("b").includes("Treinamento presencial dos usuários 2026-10-13"));
+  assert.deepEqual([registros.PLANILHAS.a.prazo, registros.PLANILHAS.a.recebida, registros.PLANILHAS.a.importacaoReservada, registros.PLANILHAS.a.importacaoFeita], ["2026-08-27T12:00", "2026-08-31T10:32", "2026-08-28", "2026-09-01"]);
+  assert.deepEqual([registros.PLANILHAS.b.prazo, registros.PLANILHAS.b.recebida, registros.PLANILHAS.b.importacaoReservada, registros.PLANILHAS.b.importacaoFeita], ["2026-09-17T12:00", "2026-09-17T10:40", "2026-09-18", "2026-09-18"]);
+  assert.deepEqual([registros.PLANILHAS.a.testeCombinado, registros.PLANILHAS.a.testeRealizado, registros.PLANILHAS.b.testeCombinado, registros.PLANILHAS.b.testeRealizado], ["2026-08-31", "2026-09-02", "2026-09-21", "2026-09-21"]);
 });
 
 test("Adoção do Cliente: nenhum resultado antes da data da medição", () => {
@@ -197,14 +288,14 @@ test("Adoção do Cliente: nenhum resultado antes da data da medição", () => {
 
 test("cartões dos projetos: progresso e pontualidade são contas diferentes, na data do evento", () => {
   const [a1, b1] = projetos(noPasso(0));
-  assert.deepEqual([a1.concluidas, a1.total, a1.noPrazo?.num, a1.noPrazo?.den], [4, 10, 4, 4]);
+  assert.deepEqual([a1.concluidas, a1.total, a1.noPrazo?.num, a1.noPrazo?.den], [4, 7, 4, 4]);
   assert.deepEqual([b1.comecou, b1.concluidas, b1.noPrazo], [false, 0, null]);
   const [a3] = projetos(noPasso(PASSO_EQUIPE, { persona: "joao" }));
-  assert.deepEqual([a3.concluidas, a3.noPrazo?.num, a3.noPrazo?.den], [10, 9, 10]);
+  assert.deepEqual([a3.concluidas, a3.noPrazo?.num, a3.noPrazo?.den], [7, 6, 7]);
   const [, b4] = projetos(noPasso(PASSO_CLIENTE_B));
   assert.deepEqual([b4.concluidas, b4.noPrazo?.num, b4.noPrazo?.den], [2, 2, 2]);
   const [a7, b7] = projetos(comEmail(PASSO_LIDERANCA));
-  assert.deepEqual([a7.concluidas, a7.noPrazo?.num, b7.concluidas, b7.noPrazo?.num, b7.noPrazo?.den], [10, 9, 10, 10, 10]);
+  assert.deepEqual([a7.concluidas, a7.total, a7.noPrazo?.num, b7.concluidas, b7.total, b7.noPrazo?.num, b7.noPrazo?.den], [7, 7, 6, 6, 6, 6, 6]);
 });
 
 /* ------------------------------ Critérios do e-mail ------------------------------ */
@@ -359,7 +450,8 @@ test("comparação palavra a palavra recompõe os dois textos e preserva os par�
 test("sessão salva: versões antigas e formatos inválidos são descartados", () => {
   const boa = noPasso(0);
   assert.ok(sessaoSalva(JSON.parse(JSON.stringify(boa))));
-  assert.equal(sessaoSalva({ ...boa, v: 7 }), null);
+  assert.equal(VERSAO, 9);
+  assert.equal(sessaoSalva({ ...boa, v: 8 }), null);
   assert.equal(sessaoSalva({ v: 7, id: "12345678", intro: false, passo: 5, persona: "maria", aba: "painel", evidencias: [], rascunho: { corpo: "x" }, decisao: { escolha: "junto" }, proposta: true }), null);
   assert.equal(sessaoSalva(null), null);
   assert.equal(sessaoSalva("texto"), null);
@@ -431,6 +523,45 @@ test("voltar no tempo esconde o que ainda não aconteceu", () => {
   assert.ok(referencias(em(PASSO_DECISAO))[1].resultado?.includes("41/50"));
 });
 
+test("Evento 5.1: a segunda medição aparece só a partir dele, e a recomendação só no Evento 6", () => {
+  const s = comEmail(PASSO_LIDERANCA, undefined, undefined, undefined, "pleno");
+  const em = (passo: number): Sessao => ({ ...s, passo });
+  assert.equal(
+    CONVERSA.segundaMedicao.join("\n\n"),
+    "João, temos uma boa notícia! A adoção do Cliente B passou de 38% para 82%, superando a meta de 75%. Agora, 41 dos 50 usuários já realizaram um pedido pelo sistema.\n\nQuero destacar sua iniciativa de investigar a ausência de algumas equipes no treinamento, antes mesmo de receber os primeiros resultados. Isso permitiu que o Bruno identificasse e corrigisse rapidamente uma falha na comunicação interna.\n\nParabéns pela proatividade! Vale levar essa prática para as próximas implantações.",
+  );
+  // Evento 5: só a primeira medição, em qualquer tela.
+  const antes = JSON.stringify([observamos(em(PASSO_ADOCAO)), focoJoao(em(PASSO_ADOCAO)), relatorioMaria(em(PASSO_ADOCAO)), equipe(em(PASSO_ADOCAO)), referencias(em(PASSO_ADOCAO))]);
+  assert.ok(!antes.includes("82%") && !antes.includes("41"));
+  assert.equal(momento(em(PASSO_ADOCAO)), 5);
+  // Evento 5.1: a segunda medição, sem recomendação, sem decisão e sem nível proposto.
+  const m = em(PASSO_MEDICAO2);
+  assert.equal(momento(m), 6);
+  assert.ok(observamos(m).adocao?.includes("82%"));
+  assert.ok(focoJoao(m).texto.includes("82%"));
+  assert.ok(!focoJoao(m).texto.includes("Maria"));
+  assert.ok(referencias(m)[1].resultado?.includes("41/50"));
+  assert.equal(decisaoVigente(m), null);
+  assert.equal(efeitosDaDecisao(m), null);
+  assert.equal(posicaoDoJoao(m).proxima, null);
+  const rel = relatorioMaria(m);
+  assert.deepEqual([rel.temDecisao, rel.titulo], [false, "Ação recomendada"]);
+  assert.ok(rel.acao.startsWith("Nenhuma ação sua é necessária por enquanto."));
+  assert.ok(rel.porQue[0].texto.includes("41 dos 50") && rel.porQue[0].texto.includes("(82%)") && rel.porQue[0].texto.includes("19 (38%)"));
+  assert.ok(!JSON.stringify(rel).includes("Recomendo"));
+  // A mensagem não atribui a melhora só à iniciativa do João.
+  assert.equal(rel.porQue[2].texto, "Os dados não provam que a melhora veio só dessa iniciativa.");
+  const v = equipe(m);
+  assert.deepEqual([v.joao.categoria, v.joao.decisaoPendente], ["acompanhamento", false]);
+  assert.deepEqual(totais(m), [1, 1, 3, 5]);
+  assert.ok(v.joao.situacao.startsWith("Adoção do Cliente B em 82% na segunda medição, acima da meta de 75%."));
+  // Evento 6: a recomendação e a decisão aparecem pela primeira vez.
+  assert.equal(momento(em(PASSO_DECISAO)), 7);
+  assert.ok(relatorioMaria(em(PASSO_DECISAO)).temDecisao);
+  assert.ok(decisaoVigente(em(PASSO_DECISAO)));
+  assert.ok(equipe({ ...em(PASSO_DECISAO), decisao: null }).joao.decisaoPendente);
+});
+
 /* ------------------------------ Equipe e liderança ------------------------------ */
 
 test("equipe: dez pessoas, quatro categorias, João contado uma vez em cada estado", () => {
@@ -439,6 +570,8 @@ test("equipe: dez pessoas, quatro categorias, João contado uma vez em cada esta
     ["evento 3", noPasso(PASSO_EQUIPE), [1, 1, 3, 5], 0, 1],
     ["evento 4, depois do envio", comEmail(PASSO_CLIENTE_B), [1, 1, 3, 5], 0, 1],
     ["evento 5", comEmail(PASSO_ADOCAO), [1, 1, 3, 5], 0, 1],
+    ["evento 5.1", comEmail(PASSO_MEDICAO2), [1, 1, 3, 5], 0, 1],
+    ["evento 5.1, com decisão guardada de uma visita anterior ao Evento 6", comEmail(PASSO_MEDICAO2, undefined, undefined, undefined, "senior"), [1, 1, 3, 5], 0, 1],
     ["evento 6, Pleno recomendado, sem decisão", comEmail(PASSO_DECISAO), [2, 1, 2, 5], 0, 2],
     ["evento 6, Júnior recomendado, sem decisão", comEmail(PASSO_DECISAO, SEM_RELACAO, "proprio", peopleOs(SEM_RELACAO, NADA)), [1, 1, 3, 5], 0, 1],
     ["evento 6, decisão Pleno", comEmail(PASSO_DECISAO, undefined, undefined, undefined, "pleno"), [2, 1, 2, 5], 1, 1],
@@ -492,7 +625,7 @@ test("recomendação: caminho padrão com a sugestão do People OS", () => {
   assert.deepEqual(
     r.porQue.map((x) => x.texto),
     [
-      "João concluiu 19 das 20 etapas no prazo.",
+      "João concluiu 12 das 13 etapas no prazo.",
       "No Cliente B, aplicou com apoio do People OS o que aprendeu no Cliente A.",
       "Por iniciativa própria, investigou a ausência de algumas equipes no treinamento.",
       "A adoção passou de 38% para 82%, acima da meta de 75%.",
@@ -500,9 +633,10 @@ test("recomendação: caminho padrão com a sugestão do People OS", () => {
   );
   assert.equal(
     r.texto,
-    "Recomendo que João planeje e conduza a próxima implantação, com revisão do cronograma pela Maria antes de confirmar as datas com o cliente. Essa experiência permitirá observar como ele atua com mais autonomia.",
+    "João atingiu as referências de Pleno nos dois indicadores e demonstrou iniciativa ao investigar a baixa participação no treinamento. Como ainda não conduziu o planejamento de uma implantação, recomendo que assuma essa responsabilidade com revisão prévia do cronograma pela Maria.",
   );
-  assert.ok(r.ressalva?.includes("referência de Sênior"));
+  // A pontualidade não alcança mais a referência de Sênior, e nenhum texto da recomendação fala nela.
+  assert.ok(!JSON.stringify([r, relatorioMaria(comEmail(PASSO_DECISAO))]).includes("Sênior"));
 });
 
 test("recomendação: a revisão aceita também é aprendizado aplicado com apoio, nunca domínio independente", () => {
@@ -524,7 +658,10 @@ test("recomendação: mensagem parcial mantém Pleno com ressalva e só credita 
   const r = recomendacao(s)!;
   assert.equal(r.nivel, "pleno");
   assert.equal(r.porQue[1].texto, "No Cliente B, aplicou em parte o que aprendeu no Cliente A: o e-mail informou o prazo, mas não a dependência da Engenharia nem o impacto de um atraso.");
-  assert.ok(r.texto.includes("Nessa revisão, vale conferir como ele comunica ao cliente o que depende de cada prazo."));
+  assert.equal(
+    r.texto,
+    "João atingiu as referências de Pleno nos dois indicadores e demonstrou iniciativa ao investigar a baixa participação no treinamento. Como ainda não conduziu o planejamento de uma implantação, recomendo que assuma essa responsabilidade com revisão prévia do cronograma pela Maria. Nessa revisão, vale conferir como ele comunica ao cliente o que depende de cada prazo.",
+  );
   assert.ok(r.porQue[2].texto.includes("iniciativa própria"));
 });
 
@@ -536,12 +673,14 @@ test("recomendação: aplicação ausente, com data errada ou não confirmada le
   ] as [string, Avaliacao][]) {
     const r = recomendacao(comEmail(PASSO_DECISAO, corpo, "proprio", a))!;
     assert.equal(r.nivel, "junior", corpo);
-    assert.ok(r.texto.startsWith("Recomendo manter o nível atual de acompanhamento"));
+    assert.equal(
+      r.texto,
+      "João atingiu as referências de Pleno nos dois indicadores e demonstrou iniciativa ao investigar a baixa participação no treinamento. Mesmo assim, recomendo manter o nível atual de acompanhamento na próxima implantação: falta observar João antecipando a um cliente o prazo, o que depende dele e o impacto de um atraso.",
+    );
     assert.ok(r.porQue[1].texto.includes("não ficou demonstrada"));
     assert.ok(!r.porQue[1].texto.includes("aplicou"));
     // A iniciativa no treinamento é reconhecida em todos os caminhos.
     assert.equal(r.porQue[2].texto, "Por iniciativa própria, investigou a ausência de algumas equipes no treinamento.");
-    assert.equal(r.ressalva, null);
   }
   const local = aplicacaoNoClienteB({ assunto: "", corpo: CURTO, em: 1, origem: "editado", avaliacao: avaliarLocal(CURTO) });
   assert.ok(local.includes("não foi possível confirmar"));
@@ -597,10 +736,10 @@ test("relatório da Maria: fila da Engenharia só no Evento 3; nada do conteúdo
   assert.ok(relatorioMaria(noPasso(PASSO_EQUIPE)).contexto);
   assert.equal(relatorioMaria(noPasso(PASSO_CLIENTE_B, { persona: "maria" })).contexto, null);
   assert.equal(relatorioMaria(comEmail(PASSO_DECISAO)).contexto, null);
-  for (const s of [noPasso(PASSO_EQUIPE), comEmail(PASSO_CLIENTE_B), comEmail(PASSO_ADOCAO), comEmail(PASSO_DECISAO, CURTO, "editado", peopleOs(CURTO, SO_PRAZO), "pleno")]) {
+  for (const s of [noPasso(PASSO_EQUIPE), comEmail(PASSO_CLIENTE_B), comEmail(PASSO_ADOCAO), comEmail(PASSO_MEDICAO2), comEmail(PASSO_DECISAO, CURTO, "editado", peopleOs(CURTO, SO_PRAZO), "pleno")]) {
     const tudo = JSON.stringify([relatorioMaria(s), equipe(s), referencias(s), lideranca(s)]);
     assert.ok(!tudo.includes("WhatsApp"));
-    assert.ok(!tudo.includes("comprometer o cronograma da implantação"));
+    assert.ok(!tudo.includes("atrasando as coisas por aqui"));
     assert.ok(!tudo.includes("rascunho"));
   }
   assert.ok(relatorioMaria(comEmail(PASSO_ADOCAO)).porQue.some((p) => p.texto.includes("convite não chegou a todos")));
@@ -610,9 +749,9 @@ test("relatório da Maria: fila da Engenharia só no Evento 3; nada do conteúdo
 
 test("referências por senioridade: resultados comparados com os três níveis, só com o que já foi medido", () => {
   const [p3, a3] = referencias(noPasso(PASSO_EQUIPE));
-  assert.deepEqual([p3.valor, p3.alcanca, a3.valor, a3.alcanca, a3.observado], [90, "pleno", null, null, null]);
+  assert.deepEqual([p3.resultado, p3.alcanca, a3.valor, a3.alcanca, a3.observado], ["6/7 etapas no prazo (86%)", "junior", null, null, null]);
   const [p6, a6] = referencias(comEmail(PASSO_DECISAO));
-  assert.deepEqual([p6.valor, p6.alcanca, a6.valor, a6.alcanca], [95, "senior", 82, "pleno"]);
+  assert.deepEqual([p6.resultado, p6.alcanca, a6.resultado, a6.alcanca], ["12/13 etapas no prazo (92%)", "pleno", "41/50 usuários com pedido real (82%)", "pleno"]);
   assert.equal(p6.observado?.nivel, "pleno");
   const [, a5] = referencias(comEmail(PASSO_ADOCAO));
   assert.deepEqual([a5.valor, a5.alcanca], [38, "abaixo"]);

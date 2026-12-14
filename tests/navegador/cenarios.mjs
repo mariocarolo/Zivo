@@ -1,4 +1,4 @@
-// Roteiro de verificação da revisão V4, executado em um navegador de verdade (Chromium).
+// Roteiro de verificação do protótipo (V5), executado em um navegador de verdade (Chromium).
 //
 // Precisa de três processos locais (ver modelo-substituto.mjs):
 //   APP_REAL (padrão http://localhost:3100): o app com a revisão ao vivo desligada (IA_MODO=inativa).
@@ -41,9 +41,14 @@ const EVENTOS = [
   ["O que chegou à Maria?", "Veja como o agente identifica quais situações realmente precisam da atenção da gestora."],
   ["Como transformar feedback em ação?", "Uma situação semelhante acontece no Cliente B. O agente utiliza o aprendizado anterior para ajudar João a se antecipar ao problema."],
   ["Como avaliar um comportamento humano com IA?", "Durante um treinamento presencial, João identificou uma possível barreira à adoção e procurou o cliente antes da primeira medição."],
+  ["O que aconteceu duas semanas depois?", "A segunda medição de adoção foi concluída. Veja como o agente acompanha os resultados e reconhece a iniciativa do João."],
   ["João está pronto para assumir mais responsabilidades?", "Com base nas evidências acumuladas, Maria decide quanta autonomia conceder ao João na próxima implantação."],
   ["O que a liderança consegue enxergar sem esperar o fim do semestre?", "O agente apresenta uma visão contínua do desempenho, dos riscos e das oportunidades de desenvolvimento na equipe da Maria."],
 ];
+
+/** Como cada passo aparece ao visitante: sete eventos e o passo 5.1 entre o 5 e o 6. */
+const NUMEROS = ["1", "2", "3", "4", "5", "5.1", "6", "7"];
+const ULTIMO = NUMEROS.length - 1;
 
 const PROPOSTA = [
   "Substituir o ciclo semestral de avaliação por um acompanhamento contínuo de desempenho, baseado em situações reais do trabalho.",
@@ -51,7 +56,20 @@ const PROPOSTA = [
   "Os gestores concentram sua atenção nas decisões que exigem julgamento humano. Promoções e remuneração permanecem em processos formais, sustentados pelas evidências acumuladas ao longo do tempo.",
 ];
 const RODAPE = "Protótipo com dados fictícios. As mensagens e os envios são simulados.";
-const WHATSAPP = "André, tudo bem? Só reforçando que precisamos receber a planilha até quinta ao meio-dia. Se atrasar, corremos o risco de comprometer o cronograma da implantação. Consegue me confirmar se está tudo certo?";
+const WHATSAPP = "André, tudo bem? Só reforçando que precisamos receber a planilha até quinta ao meio-dia. É importante pra gente não acabar atrasando as coisas por aqui. Consegue me confirmar se está tudo certo?";
+const PERGUNTA_A = [
+  "João, o teste do Cliente A aconteceu na quarta-feira, 02/Set, dois dias úteis depois do previsto.",
+  "Conferi os dois e-mails enviados ao André. Você solicitou a planilha e reforçou o pedido, mas não encontrei nenhuma comunicação sobre as consequências de um eventual atraso no envio da planilha de fornecedores.",
+  "Você chegou a avisá-lo por outro canal? Se sim, anexe o registro aqui.",
+];
+const EMAIL_A_2 = ["André, boa tarde!", "Você conseguiu avançar com o envio da planilha? Seguimos contando com o recebimento até amanhã, às 12h.", "Obrigado,", "João"];
+/** O que saiu da história do Cliente A e não pode reaparecer em nenhuma tela. */
+const OBSOLETOS_A = ["terceiro e-mail", "3º e-mail", "três e-mails", "3 e-mails", "14h05", "formato do arquivo", "conferir o formato", "comprometer o cronograma da implantação"];
+const MSG_30_OUT = [
+  "João, temos uma boa notícia! A adoção do Cliente B passou de 38% para 82%, superando a meta de 75%. Agora, 41 dos 50 usuários já realizaram um pedido pelo sistema.",
+  "Quero destacar sua iniciativa de investigar a ausência de algumas equipes no treinamento, antes mesmo de receber os primeiros resultados. Isso permitiu que o Bruno identificasse e corrigisse rapidamente uma falha na comunicação interna.",
+  "Parabéns pela proatividade! Vale levar essa prática para as próximas implantações.",
+];
 const RESPOSTA_A = [
   "João, você avisou o cliente antecipadamente sobre o risco de atraso. Entretanto, poderia ter sido mais específico sobre as consequências. O André sabia que um atraso poderia comprometer o cronograma, mas talvez não soubesse que perderíamos a janela de importação da Engenharia e precisaríamos remarcar o teste de segunda-feira.",
   "Dica: ao solicitar uma entrega, explique o prazo, o que depende dela e qual será o impacto de um eventual atraso. Formalize essas informações pelo e-mail do projeto.",
@@ -78,11 +96,12 @@ const NIVEIS = {
   senior: ["Sênior", "João conduz a implantação com acompanhamento pontual da Maria."],
 };
 const REC_PLENO =
-  "Recomendo que João planeje e conduza a próxima implantação, com revisão do cronograma pela Maria antes de confirmar as datas com o cliente. Essa experiência permitirá observar como ele atua com mais autonomia.";
+  "João atingiu as referências de Pleno nos dois indicadores e demonstrou iniciativa ao investigar a baixa participação no treinamento. Como ainda não conduziu o planejamento de uma implantação, recomendo que assuma essa responsabilidade com revisão prévia do cronograma pela Maria.";
 const REC_PLENO_RESSALVA = "Nessa revisão, vale conferir como ele comunica ao cliente o que depende de cada prazo.";
-const REC_JUNIOR = "Recomendo manter o nível atual de acompanhamento na próxima implantação.";
+const REC_JUNIOR =
+  "João atingiu as referências de Pleno nos dois indicadores e demonstrou iniciativa ao investigar a baixa participação no treinamento. Mesmo assim, recomendo manter o nível atual de acompanhamento na próxima implantação: falta observar João antecipando a um cliente o prazo, o que depende dele e o impacto de um atraso.";
 const PORQUE_PADRAO = [
-  "João concluiu 19 das 20 etapas no prazo.",
+  "João concluiu 12 das 13 etapas no prazo.",
   "No Cliente B, aplicou com apoio do People OS o que aprendeu no Cliente A.",
   "Por iniciativa própria, investigou a ausência de algumas equipes no treinamento.",
   "A adoção passou de 38% para 82%, acima da meta de 75%.",
@@ -185,8 +204,9 @@ async function ateOEditor(p) {
   await p.getByRole("button", { name: "Abrir o e-mail sugerido" }).click();
   await p.waitForSelector("#email-corpo");
 }
-/** Do Evento 4 (e-mail já enviado) até o Evento 6, na tela da Maria. */
+/** Do Evento 4 (e-mail já enviado) até o Evento 6, na tela da Maria, passando pelo 5 e pelo 5.1. */
 async function ateADecisao(p) {
+  await proximo(p);
   await proximo(p);
   await proximo(p);
   await p.waitForSelector("fieldset.escolhas, .decisao-registro");
@@ -225,7 +245,8 @@ const CENARIOS = {
     ok((await p.title()).includes("GC Software"), "título da aba cita a GC Software", await p.title());
 
     await comecar(p);
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i <= ULTIMO; i++) {
+      const n = NUMEROS[i];
       if (i === 1) await enviarRegistro(p);
       if (i === 3) {
         await p.getByRole("button", { name: "Abrir o e-mail sugerido" }).click();
@@ -233,20 +254,24 @@ const CENARIOS = {
         await enviado(p);
       }
       t = await corpo(p);
-      tem(t, EVENTOS[i][0], `evento ${i + 1}: título exato`);
-      tem(t, EVENTOS[i][1], `evento ${i + 1}: subtítulo exato`);
-      ok((t.match(new RegExp(`Evento ${i + 1}/7`, "g")) ?? []).length === 1, `evento ${i + 1}: “Evento ${i + 1}/7” aparece uma vez`);
-      tem(t, RODAPE, `evento ${i + 1}: rodapé`);
+      tem(t, EVENTOS[i][0], `evento ${n}: título exato`);
+      tem(t, EVENTOS[i][1], `evento ${n}: subtítulo exato`);
+      ok((t.match(new RegExp(`Evento ${n.replace(".", "\\.")}/7(?![0-9.])`, "g")) ?? []).length === 1, `evento ${n}: “Evento ${n}/7” aparece uma vez`, t.match(/Evento [0-9.]+\/[0-9]+/g)?.join(","));
+      ok((await p.locator(".trilho-item").count()) === NUMEROS.length && (await p.locator(".trilho-item[aria-current=step]").count()) === 1, `evento ${n}: trilho com um passo atual`);
+      tem(t, RODAPE, `evento ${n}: rodapé`);
       // Todas as telas disponíveis neste evento.
-      for (const quem of i === 6 ? ["João", "Maria", "Liderança"] : ["João", "Maria"]) {
+      for (const quem of i === ULTIMO ? ["João", "Maria", "Liderança"] : ["João", "Maria"]) {
         await persona(p, quem);
         for (const tela of quem === "Liderança" ? ["Painel"] : ["Painel", "Slack"]) {
           await aba(p, tela);
-          semProibidos(await corpo(p), `evento ${i + 1}, ${quem}, ${tela}`);
+          const tudo = await corpo(p);
+          semProibidos(tudo, `evento ${n}, ${quem}, ${tela}`);
+          const velhos = OBSOLETOS_A.filter((x) => tudo.includes(x));
+          ok(velhos.length === 0, `evento ${n}, ${quem}, ${tela}: nada do terceiro e-mail nem da mensagem antiga`, velhos.join(", "));
         }
       }
       // Volta ao lugar do evento antes de avançar.
-      if (i < 6) {
+      if (i < ULTIMO) {
         await persona(p, "João");
         await proximo(p);
       }
@@ -264,7 +289,8 @@ const CENARIOS = {
     const t = await principal(p);
     tem(t, CARGO, "cargo do João");
     tem(t, "GC Software");
-    tem(t, "4/10 etapas concluídas", "Cliente A: progresso 4/10");
+    tem(t, "4/7 etapas concluídas", "Cliente A: progresso 4/7");
+    ok((await p.locator(".cartao-projeto", { hasText: "Cliente A" }).locator(".etapa").count()) === 7 && (await p.locator(".cartao-projeto", { hasText: "Cliente B" }).locator(".etapa").count()) === 6, "sete marcas de etapa no Cliente A e seis no Cliente B");
     tem(t, "4/4 etapas concluídas dentro do prazo", "Cliente A: pontualidade 4/4");
     tem(t, "Aguardando medição", "Adoção: aguardando medição");
     naoTem(t, "Pleno", "João não vê níveis de senioridade (Pleno)");
@@ -303,11 +329,23 @@ const CENARIOS = {
     tem(await corpo(p), "Para avançar, anexe e envie o arquivo na conversa do João.");
     ok((await p.locator("input[type=file]").count()) === 0, "não há campo de upload de arquivo do visitante");
 
-    await p.getByRole("button", { name: "Ver os 3 e-mails" }).click();
+    const inicio = await p.locator(".slack-mensagens .msg").first().locator("p:not(.msg-cabeca)").allInnerTexts();
+    ok(JSON.stringify(inicio) === JSON.stringify(PERGUNTA_A), "a mensagem inicial do People OS é o texto exato, em três parágrafos", inicio.join(" | "));
+    ok((await p.locator(".slack-mensagens .msg").count()) === 1 && (await p.locator(".slack-mensagens .msg li").count()) === 0, "uma única mensagem, sem a lista dos e-mails");
+    await p.getByRole("button", { name: "Ver os 2 e-mails" }).click();
     await p.waitForSelector("dialog.gaveta[open]");
     const g = p.locator("dialog.gaveta[open]");
-    ok((await g.locator(".email, .carta-email, article").count()) >= 3, "os três e-mails originais aparecem", await g.locator(".email, .carta-email, article").count());
-    ok((await g.locator("textarea, input, [contenteditable=true]").count()) === 0, "os três e-mails são só leitura");
+    ok((await g.locator("article.email").count()) === 2, "exatamente dois e-mails do João para o André", await g.locator("article.email").count());
+    const ge = await g.innerText();
+    tem(ge, "2 e-mails do João para o André", "título da fonte: 2 e-mails");
+    tem(ge, "E-mail 2 de 2", "numeração: 2 de 2");
+    tem(ge, "segunda-feira, 24/Ago, às 09h10", "1º e-mail: data inalterada");
+    tem(ge, "André, você consegue me enviar até quinta, 27/Ago, às 12h, a planilha dos fornecedores autorizados de vocês?", "1º e-mail: texto inalterado");
+    tem(ge, "quarta-feira, 26/Ago, às 15h20", "2º e-mail: mesma data e hora");
+    const segundo = await g.locator("article.email").nth(1).locator(".email-corpo").innerText();
+    ok(JSON.stringify(segundo.split(/\n+/).map((x) => x.trim()).filter(Boolean)) === JSON.stringify(EMAIL_A_2), "2º e-mail: texto exato", segundo);
+    for (const x of ["27/Ago, às 14h05", "E-mail 3", "ainda não recebemos", "formato", "remarcar o teste"]) naoTem(ge, x, `e-mails do Cliente A: sem “${x}”`);
+    ok((await g.locator("textarea, input, [contenteditable=true]").count()) === 0, "os dois e-mails são só leitura");
     await p.keyboard.press("Escape");
 
     await p.getByRole("button", { name: "Anexar arquivo" }).click();
@@ -357,6 +395,8 @@ const CENARIOS = {
     await p.waitForSelector(".captura-mensagem");
     const t = await principal(p);
     for (const par of RESPOSTA_A) tem(t, par, `resposta do People OS: “${par.slice(0, 40)}…”`);
+    const resposta = await p.locator(".slack-mensagens .msg").nth(2).locator("p:not(.msg-cabeca)").allInnerTexts();
+    ok(JSON.stringify(resposta) === JSON.stringify(RESPOSTA_A), "a resposta depois do WhatsApp continua exatamente a mesma, em dois parágrafos", resposta.join(" | "));
     ok((await p.locator(".msg strong, .msg-corpo strong", { hasText: /^Dica:$/ }).count()) >= 1, "“Dica:” em negrito");
     ok((await p.getByRole("button", { name: "Anexar arquivo" }).count()) === 0, "depois do envio, o campo de anexo some");
     ok(await p.getByRole("button", { name: /Próximo evento/ }).isEnabled(), "depois do envio, o próximo evento é liberado");
@@ -603,6 +643,7 @@ const CENARIOS = {
     t = await principal(p);
     for (const par of MSG_16_OUT) tem(t, par, `evento 5 inalterado: “${par.slice(0, 40)}…”`);
     await proximo(p);
+    await proximo(p);
     await p.waitForSelector("fieldset.escolhas");
     t = await principal(p);
     tem(t, "No Cliente B, aplicou em parte o que aprendeu no Cliente A: o e-mail informou o prazo, mas não a dependência da Engenharia nem o impacto de um atraso.", "Maria, evento 6: aplicação parcial");
@@ -683,7 +724,8 @@ const CENARIOS = {
     t = await principal(p);
     tem(t, "a aplicação do que aprendeu no Cliente A não ficou demonstrada", "Maria: aplicação não demonstrada");
     tem(t, REC_JUNIOR, "recomendação conservadora (Júnior)");
-    tem(t, "A iniciativa no treinamento é um bom sinal.", "a iniciativa do treinamento continua reconhecida");
+    tem(t, "demonstrou iniciativa ao investigar a baixa participação no treinamento", "a iniciativa do treinamento continua reconhecida");
+    tem(t, "Por iniciativa própria, investigou a ausência de algumas equipes no treinamento.", "a iniciativa também aparece entre os motivos");
     ok(await p.locator("input[name=nivel-de-atuacao][value=junior]").isChecked(), "Júnior vem selecionado");
     ok((await p.locator("input[name=nivel-de-atuacao]").count()) === 3, "a Maria continua com as três opções");
     ok(JSON.stringify(await totais(p)) === JSON.stringify([1, 1, 3, 5]), "equipe: João em acompanhamento (1/1/3/5)", (await totais(p)).join("/"));
@@ -882,7 +924,96 @@ const CENARIOS = {
     tem(t, "João já havia investigado, por iniciativa própria, a ausência de equipes no treinamento.", "Maria: iniciativa reconhecida mesmo com resultado fraco");
     naoTem(t, "82%", "Maria: sem a segunda medição");
     await cabeNaTela(p, "evento 5, Maria");
+    ok((await p.locator("fieldset.escolhas, .decisao-registro").count()) === 0, "evento 5: nenhuma decisão para a Maria");
+
+    // Evento 5.1: duas semanas depois, a segunda medição e o reconhecimento da iniciativa.
+    await persona(p, "João");
+    await aba(p, "Slack");
+    await proximo(p);
+    t = await corpo(p);
+    tem(t, "O que aconteceu duas semanas depois?", "5.1: título");
+    tem(t, "Evento 5.1/7", "5.1: aparece como Evento 5.1, de sete");
+    tem(t, "Semana 12 · Sexta-feira, 30/Out", "5.1: data de 30/Out");
+    ok((await p.locator(".aba[aria-current=page]").innerText()).trim() === "Slack" && /João/.test(await p.locator(".perspectiva-opcao[aria-pressed=true]").innerText()), "5.1: abre direto no Slack do João");
+    const msgs51 = await p.locator(".slack-mensagens .msg").count();
+    ok(msgs51 === 1, "5.1: uma única mensagem na conversa", msgs51);
+    const pars = await p.locator(".slack-mensagens .msg p:not(.msg-cabeca)").allInnerTexts();
+    ok(JSON.stringify(pars) === JSON.stringify(MSG_30_OUT), "5.1: mensagem do People OS com o texto exato, em três parágrafos", pars.join(" | "));
+    const acoes51 = (await p.locator(".slack-mensagens button, .slack-mensagens a").allInnerTexts()).map((a) => a.trim());
+    ok(JSON.stringify(acoes51) === JSON.stringify(["Ver as duas medições"]), "5.1: o botão “Ver as duas medições” continua lá", acoes51.join(" | "));
+    await p.getByRole("button", { name: "Ver as duas medições" }).click();
+    await p.waitForSelector("dialog.gaveta[open]");
+    const gm = await p.locator("dialog.gaveta[open]").innerText();
+    ok(gm.includes("1ª medição") && gm.includes("2ª medição") && gm.includes("38%") && gm.includes("82%") && /\b19\b/.test(gm) && /\b41\b/.test(gm), "5.1: as duas medições (19/50 e 41/50)", gm.replace(/\s+/g, " ").slice(0, 300));
+    await p.keyboard.press("Escape");
+    t = await principal(p);
+    naoTem(t, "A Maria definiu", "5.1: nenhuma decisão na conversa do João");
+    await aba(p, "Painel");
+    t = await principal(p);
+    tem(t, "41/50", "5.1, painel do João: segunda medição");
+    tem(t, "12/13 etapas concluídas dentro do prazo", "5.1, painel do João: 12/13 etapas");
+    ok(/92%/.test(t) && /82%/.test(t), "5.1, painel do João: 92% e 82%");
+    naoTem(t, "A Maria ainda vai definir", "5.1, painel do João: nada sobre a decisão da Maria");
+    for (const tela of ["Painel", "Slack"]) {
+      await persona(p, "Maria");
+      await aba(p, tela);
+      const m = await principal(p);
+      ok(!/Recomendo|recomendo que|Decisão pendente|Nível de atuação/.test(m), `5.1, Maria (${tela}): a recomendação ainda não foi apresentada`, m.match(/Recomendo|recomendo que|Decisão pendente|Nível de atuação/)?.[0]);
+      ok((await p.locator("fieldset.escolhas, .decisao-registro").count()) === 0, `5.1, Maria (${tela}): sem a interface de decisão`);
+    }
+    await aba(p, "Painel");
+    ok(JSON.stringify(await totais(p)) === JSON.stringify([1, 1, 3, 5]), "5.1, Maria: João segue em acompanhamento (1/1/3/5)", (await totais(p)).join("/"));
+    await p.getByRole("button", { name: "Ver detalhes" }).click();
+    await p.waitForSelector("section.recomendacao");
+    t = await principal(p);
+    tem(t, "Na segunda medição, 41 dos 50 usuários habilitados fizeram um pedido pelo sistema (82%), acima da meta de 75% acordada com o Cliente B. Na primeira, foram 19 (38%).", "5.1, Maria: resultado da segunda medição");
+    tem(t, "Os dados não provam que a melhora veio só dessa iniciativa.", "5.1, Maria: a melhora não é atribuída só à iniciativa do João");
+    ok((await p.locator("fieldset.escolhas").count()) === 0, "5.1, Maria com detalhes: sem opções de decisão");
+    await cabeNaTela(p, "evento 5.1, Maria com detalhes");
+    await p.getByRole("button", { name: "Fechar detalhes" }).click();
+
+    // Evento 6: a recomendação aparece pela primeira vez; a mensagem de 30/Out não se repete.
+    await persona(p, "João");
+    await proximo(p);
+    await p.waitForSelector("fieldset.escolhas");
+    t = await corpo(p);
+    tem(t, "Evento 6/7", "depois do 5.1 vem o Evento 6, sem renumerar");
+    tem(t, "João está pronto para assumir mais responsabilidades?", "Evento 6: título");
+    tem(t, REC_PLENO, "Evento 6: a recomendação aparece pela primeira vez");
+    await persona(p, "João");
+    await aba(p, "Slack");
+    t = await principal(p);
+    ok((t.match(/João, temos uma boa notícia!/g) ?? []).length === 1 && (await p.locator(".slack-mensagens .msg").count()) === 1, "Evento 6: a mensagem da segunda medição aparece uma vez só no Slack do João");
+    await persona(p, "Maria");
+    await persona(p, "João");
+    ok(((await principal(p)).match(/João, temos uma boa notícia!/g) ?? []).length === 1, "trocar de persona não duplica a mensagem");
+
+    // De volta: 6 -> 5.1 -> 5, e de novo para a frente.
+    await anterior(p);
+    t = await corpo(p);
+    tem(t, "Evento 5.1/7", "voltar do Evento 6 leva ao 5.1");
+    ok((await p.locator(".slack-mensagens .msg").count()) === 1 && ((await principal(p)).match(/João, temos uma boa notícia!/g) ?? []).length === 1, "5.1 revisitado: a mesma mensagem, uma vez");
+    ok((await sessao(p)).passo === 5, "5.1 é o passo salvo");
+    await p.reload();
+    await p.waitForSelector(".roteiro");
+    tem(await corpo(p), "Evento 5.1/7", "recarregar mantém o Evento 5.1");
+    await anterior(p);
+    t = await corpo(p);
+    tem(t, "Evento 5/7", "voltar do 5.1 leva ao Evento 5");
+    tem(t, "Sexta-feira, 16/Out", "Evento 5: data de 16/Out");
+    naoTem(t, "82%", "Evento 5 revisitado: a segunda medição some");
+    naoTem(t, "boa notícia", "Evento 5 revisitado: sem a mensagem de 30/Out");
+    await aba(p, "Painel");
+    naoTem(await principal(p), "41/50", "Evento 5 revisitado, painel do João: só a primeira medição");
+    await persona(p, "Maria");
+    naoTem(await principal(p), "82%", "Evento 5 revisitado, Maria: só a primeira medição");
+    await persona(p, "João");
+    await proximo(p);
+    await proximo(p);
+    await proximo(p);
+    tem(await corpo(p), "Evento 7/7", "5 -> 5.1 -> 6 -> 7: a sequência termina no Evento 7");
     ok(p.erros.length === 0, "nenhum erro no console", p.erros.join(" | "));
+    ok(p.chamadas.length === 0, "nenhuma chamada de IA nos Eventos 5, 5.1, 6 e 7", p.chamadas.join(","));
     await fechar(p);
   },
 
@@ -898,7 +1029,7 @@ const CENARIOS = {
     let t = await principal(base);
     for (const frase of PORQUE_PADRAO) tem(t, frase, `caminho padrão: “${frase.slice(0, 50)}”`);
     tem(t, REC_PLENO, "caminho padrão: recomendação");
-    tem(t, "A pontualidade de 95% alcança a referência de Sênior, mas João ainda não planejou uma implantação nem combinou datas com um cliente.", "explica o nível intermediário");
+    ok(!/alcança a referência de Sênior|pontualidade de \d+%/.test(t), "sem a explicação antiga de que a pontualidade alcança a referência de Sênior");
     tem(t, "Nível de atuação na próxima implantação", "título da decisão");
     const opcoes = await base.locator("fieldset.escolhas label.escolha").allInnerTexts();
     ok(opcoes.length === 3, "exatamente três opções", opcoes.length);
@@ -910,7 +1041,12 @@ const CENARIOS = {
     tem(t, "82%", "evento 6: segunda medição disponível");
     await base.locator("details.senioridade summary").click();
     t = await principal(base);
-    tem(t, "19/20 etapas no prazo (95%)", "resultado final de prazos");
+    tem(t, "12/13 etapas no prazo (92%)", "resultado final de prazos: 12/13, 92%");
+    const alcanca = await base.locator("details.senioridade .referencia-resultado").allInnerTexts();
+    ok(alcanca.length === 2 && alcanca.every((x) => /Alcança a referência de Pleno/i.test(x)), "os dois indicadores alcançam a referência de Pleno", alcanca.join(" || ").replace(/\s+/g, " "));
+    const linhasSenior = await base.locator("details.senioridade table.escada tbody tr", { hasText: "Sênior" }).allInnerTexts();
+    ok(linhasSenior.length === 2 && linhasSenior.every((x) => /Não alcançada/.test(x)), "a referência de Sênior não é alcançada em nenhum dos dois", linhasSenior.join(" || ").replace(/\s+/g, " "));
+    for (const v of ["85%", "90%", "95%", "75%", "80%"]) tem(t, v, `referência ${v} inalterada`);
     tem(t, "41/50 usuários com pedido real (82%)", "resultado final de adoção");
     await cabeNaTela(base, "evento 6, Maria");
     await fechar(base);
@@ -1004,6 +1140,7 @@ const CENARIOS = {
     await p.waitForSelector(".decisao-registro");
     await anterior(p);
     await anterior(p);
+    await anterior(p);
     ok((await titulo(p)).includes("Como transformar feedback em ação?"), "voltou ao Evento 4");
     await persona(p, "João");
     await aba(p, "Slack");
@@ -1053,12 +1190,13 @@ const CENARIOS = {
     ok((await p.getByRole("button", { name: "Anexar arquivo" }).count()) === 0, "evento 2 revisitado: não pede o arquivo de novo");
     await anterior(p);
     t = await principal(p);
-    tem(t, "4/10 etapas concluídas", "evento 1 revisitado: números de 21/Ago");
+    tem(t, "4/7 etapas concluídas", "evento 1 revisitado: números de 21/Ago");
     await persona(p, "Maria");
     ok(/Maria/.test(await p.locator(".perspectiva-opcao[aria-pressed=true]").innerText()), "troca de persona");
     ok((await p.locator(".perspectiva-opcao", { hasText: "Liderança" }).count()) === 0, "a visão da liderança só existe no último evento");
     for (let i = 0; i < 3; i++) await proximo(p);
     ok((await sessao(p)).rascunho.enviado.corpo === CURTO, "avançar de novo mantém o e-mail enviado");
+    await proximo(p);
     await proximo(p);
     await proximo(p);
     await proximo(p);
@@ -1081,7 +1219,8 @@ const CENARIOS = {
     // Dados salvos por versões antigas ou corrompidos: descartados, sem erro.
     const antigos = {
       "versão 7": JSON.stringify({ v: 7, id: "sessao-antiga-1", intro: false, passo: 5, persona: "maria", aba: "painel", evidencia: { conclusao: "impacto_a_tempo" }, rascunho: { corpo: "texto antigo", enviado: { corpo: "texto antigo" } }, decisao: { escolha: "ampliar" } }),
-      "versão 8 inconsistente": JSON.stringify({ v: 8, id: "sessao-ruim-123", intro: false, passo: 5, persona: "maria", aba: "painel", registro: "nenhum", rascunho: { corpo: "x", revisao: null, enviado: null }, decisao: null, uso: { revisoes: 0 } }),
+      "versão 8 (antes do Evento 5.1)": JSON.stringify({ v: 8, id: "sessao-v8-12345", intro: false, passo: 5, persona: "maria", aba: "painel", registro: "enviado", rascunho: { corpo: "texto antigo", revisao: null, enviado: { assunto: "x", corpo: "texto antigo", em: 1, origem: "proprio", avaliacao: { prazo: "presente", dependencia: "presente", consequencia: "presente", semApoio: false, fonte: "local" } } }, decisao: { escolha: "pleno", em: 1 }, uso: { revisoes: 0 } }),
+      "versão 9 inconsistente": JSON.stringify({ v: 9, id: "sessao-ruim-123", intro: false, passo: 5, persona: "maria", aba: "painel", registro: "nenhum", rascunho: { corpo: "x", revisao: null, enviado: null }, decisao: null, uso: { revisoes: 0 } }),
       "texto corrompido": "{não é json",
     };
     for (const [nome, salvo] of Object.entries(antigos)) {
@@ -1090,7 +1229,7 @@ const CENARIOS = {
       t = await corpo(q);
       naoTem(t, "texto antigo", `${nome}: nenhum dado antigo aparece`);
       const n = await sessao(q);
-      ok(n.v === 8 && n.passo === 0 && n.rascunho.enviado === null, `${nome}: sessão nova gravada`);
+      ok(n.v === 9 && n.passo === 0 && n.rascunho.enviado === null, `${nome}: sessão nova gravada`);
       ok(q.erros.length === 0, `${nome}: nenhum erro no console`, q.erros.join(" | "));
       await fechar(q);
     }
@@ -1106,7 +1245,7 @@ const CENARIOS = {
       const p = await abrir(browser, APP_REAL, opcoes);
       await cabeNaTela(p, `${nome}, abertura`);
       await comecar(p);
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i <= ULTIMO; i++) {
         if (i === 1) {
           await p.getByRole("button", { name: "Anexar arquivo" }).click();
           await cabeNaTela(p, `${nome}, evento 2 com arquivo anexado`);
@@ -1127,7 +1266,7 @@ const CENARIOS = {
           await enviar(p);
           await enviado(p);
         }
-        for (const quem of i === 6 ? ["João", "Maria", "Liderança"] : ["João", "Maria"]) {
+        for (const quem of i === ULTIMO ? ["João", "Maria", "Liderança"] : ["João", "Maria"]) {
           await persona(p, quem);
           for (const tela of quem === "Liderança" ? ["Painel"] : ["Painel", "Slack"]) {
             await aba(p, tela);
@@ -1137,10 +1276,10 @@ const CENARIOS = {
               const sen = p.locator("details.senioridade:not([open]) summary");
               if (await sen.count()) await sen.click();
             }
-            await cabeNaTela(p, `${nome}, evento ${i + 1}, ${quem}, ${tela}`);
+            await cabeNaTela(p, `${nome}, evento ${NUMEROS[i]}, ${quem}, ${tela}`);
           }
         }
-        if (i < 6) {
+        if (i < ULTIMO) {
           await persona(p, "João");
           await proximo(p);
         }

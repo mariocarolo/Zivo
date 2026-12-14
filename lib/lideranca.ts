@@ -30,7 +30,7 @@ export function progressoNoClienteB(s: Sessao): string | null {
 }
 
 export function lideranca(s: Sessao): VisaoLideranca {
-  return { equipe: equipe(s, 6), progresso: progressoNoClienteB(s) };
+  return { equipe: equipe(s, 7), progresso: progressoNoClienteB(s) };
 }
 
 /** O fechamento da demonstração: três benefícios, um por público. Texto fixo. */

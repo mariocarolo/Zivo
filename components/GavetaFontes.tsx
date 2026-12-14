@@ -208,7 +208,10 @@ function Conteudo({ id }: { id: FonteId }) {
           {EMAILS_CLIENTE_A.map((e, i) => (
             <CartaEmail key={e.id} email={e} ordem={i + 1} total={EMAILS_CLIENTE_A.length} />
           ))}
-          <p className="nota">Prazo da planilha: quinta, 27/Ago, às 12h. Só o terceiro e-mail explica o que dependia do prazo, e ele foi enviado às 14h05.</p>
+          <p className="nota">
+            Prazo de envio da planilha: {dataComDia(PLANILHAS.a.prazo)}, às {hora(PLANILHAS.a.prazo)}. Os dois e-mails pedem a planilha e reforçam o prazo. Nenhum deles explica as
+            consequências de um eventual atraso no envio.
+          </p>
         </>
       );
     case "cronograma-a":

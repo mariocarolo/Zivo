@@ -11,7 +11,7 @@
 import { dataComDia, dataCurta, hora, pct } from "./datas";
 import { aplicacaoNoClienteB, efeitosDaDecisao, recomendacao } from "./delegacao";
 import { ausentes, classificar, pontos, pontosNegados, presentes, type Origem } from "./email";
-import { adocao, prazos, type Fracao } from "./kpi";
+import { adocao, nivelAlcancado, prazos, type Fracao } from "./kpi";
 import {
   AGENTE,
   CLIENTES,
@@ -21,6 +21,7 @@ import {
   HABILITADOS_CLIENTE_B,
   INICIO_CLIENTE_B,
   INICIO_USO_CLIENTE_B,
+  JANELAS_USO,
   KPIS,
   KPIS_ORDEM,
   META_ADOCAO,
@@ -28,7 +29,6 @@ import {
   PESSOAS,
   PLANILHAS,
   TREINAMENTO_PRESENCIAL,
-  nomeDaEtapa,
   prazoDaEtapa,
   type Cliente,
   type FonteId,
@@ -46,16 +46,15 @@ export const QUINZENA_ABERTA = `A quinzena ainda está aberta. O ${AGENTE} está
 /* Cliente A: a conversa do People OS com o João (Evento 2)            */
 /* ------------------------------------------------------------------ */
 
-/** A pergunta do People OS, com o que os e-mails do projeto mostram. Texto fixo. */
-export const PERGUNTA_CLIENTE_A = {
-  abertura: "João, o teste do Cliente A aconteceu na quarta, 02/Set, dois dias úteis depois do previsto. Antes de chegar a uma conclusão, conferi os três e-mails do projeto sobre a planilha de fornecedores:",
-  emails: [
-    "1º e-mail (segunda-feira, 24/Ago, 09h10): você pediu a planilha e informou o prazo, 27/Ago, às 12h.",
-    "2º e-mail (quarta-feira, 26/Ago, 15h20): você voltou ao assunto e ofereceu ajuda com o formato do arquivo.",
-    "3º e-mail (quinta-feira, 27/Ago, 14h05): você explicou o que dependia da planilha, duas horas depois do prazo.",
-  ],
-  pergunta: "Você avisou o André por outro canal antes do prazo? Se avisou, anexe o registro aqui. Ele fica só nesta conversa.",
-};
+/**
+ * A pergunta do People OS, com o que os dois e-mails do projeto mostram. Texto fixo,
+ * em três parágrafos. O atraso no envio da planilha e o atraso do teste são eventos diferentes.
+ */
+export const PERGUNTA_CLIENTE_A = [
+  "João, o teste do Cliente A aconteceu na quarta-feira, 02/Set, dois dias úteis depois do previsto.",
+  "Conferi os dois e-mails enviados ao André. Você solicitou a planilha e reforçou o pedido, mas não encontrei nenhuma comunicação sobre as consequências de um eventual atraso no envio da planilha de fornecedores.",
+  "Você chegou a avisá-lo por outro canal? Se sim, anexe o registro aqui.",
+];
 
 /**
  * A resposta do People OS depois que o João envia a captura. São dois parágrafos de
@@ -69,7 +68,8 @@ export const RESPOSTA_CLIENTE_A = {
 };
 
 /** O que a Maria lê sobre o Cliente A. Um resumo profissional: sem imagem, sem citação e sem o texto da conversa pessoal. */
-export const RESUMO_CLIENTE_A = "O teste do Cliente A atrasou dois dias úteis. João avisou o cliente antes do prazo, de forma genérica.";
+export const RESUMO_CLIENTE_A =
+  "A planilha de fornecedores do Cliente A chegou depois do prazo, e o teste aconteceu dois dias úteis depois do previsto. João reforçou o pedido antes do vencimento, mas avisou o cliente só de forma genérica sobre as consequências de um atraso no envio.";
 
 /* ------------------------------------------------------------------ */
 /* Cliente B: o que o e-mail enviado comunicou                         */
@@ -130,6 +130,22 @@ export const avaliacaoDoEnvio = (e: Envio, voz: "joao" | "maria"): string => (vo
 export const RESULTADO_CLIENTE_B = "O teste aconteceu na data combinada.";
 export const SEM_RELACAO_COM_EMAIL = "Os registros não mostram se o e-mail teve relação com o prazo cumprido.";
 
+/**
+ * A mensagem do People OS sobre a segunda medição (Evento 5.1). Os números saem das
+ * medições registradas. A mensagem reconhece a iniciativa do João sem atribuir a ela,
+ * sozinha, a melhora da adoção.
+ */
+function segundaMedicao(): string[] {
+  const u = adocao(JANELAS_USO[JANELAS_USO.length - 1].fim);
+  if (u.estado !== "medido" || u.janelas.length < 2) return [];
+  const [m1, m2] = u.janelas;
+  return [
+    `João, temos uma boa notícia! A adoção do Cliente B passou de ${pct(m1.num, m1.den)} para ${pct(m2.num, m2.den)}, superando a meta de ${META_ADOCAO}%. Agora, ${m2.num} dos ${m2.den} usuários já realizaram um pedido pelo sistema.`,
+    "Quero destacar sua iniciativa de investigar a ausência de algumas equipes no treinamento, antes mesmo de receber os primeiros resultados. Isso permitiu que o Bruno identificasse e corrigisse rapidamente uma falha na comunicação interna.",
+    "Parabéns pela proatividade! Vale levar essa prática para as próximas implantações.",
+  ];
+}
+
 /** As mensagens fixas do People OS na conversa do João, por evento. */
 export const CONVERSA = {
   clienteB: {
@@ -142,7 +158,7 @@ export const CONVERSA = {
     "Antes mesmo dessa medição, você percebeu que algumas equipes não participaram do treinamento e procurou o Bruno por iniciativa própria. Ele confirmou que o convite não chegou a todos e já enviou o material a quem ficou de fora.",
     "Foi importante investigar essa ausência sem esperar pelo resultado. Vou acompanhar a próxima medição, em 30/Out, para ver como a adoção evolui.",
   ],
-  segundaMedicao: `João, na segunda medição do Cliente B, 41 dos 50 usuários fizeram um pedido pelo sistema. A adoção ficou em 82%, acima da meta de ${META_ADOCAO}%.`,
+  segundaMedicao: segundaMedicao(),
 };
 
 /* ------------------------------------------------------------------ */
@@ -177,7 +193,7 @@ export interface Projeto {
   situacao: string;
   /** O projeto já começou na data de referência. */
   comecou: boolean;
-  /** Progresso: etapas já concluídas, de 10. */
+  /** Progresso: etapas já concluídas, do total do projeto. */
   concluidas: number;
   total: number;
   /** Pontualidade: das etapas com prazo vencido até a data, quantas foram concluídas dentro dele. Nulo: nenhuma venceu ainda. */
@@ -204,11 +220,7 @@ export function projetos(s: Sessao): Projeto[] {
     if (planilha.prazo.slice(0, 10) > hoje) {
       pendentes.push({ data: planilha.prazo.slice(0, 10), texto: `Planilha de fornecedores do ${CLIENTES[cliente].contato}: até ${dataComDia(planilha.prazo)}, às ${hora(planilha.prazo)}` });
     }
-    // As etapas com nome são as que o João precisa enxergar; as demais só entram se não houver outra.
-    const comNome = futuras.filter((e) => e.nome);
-    for (const e of comNome.length ? comNome : futuras.slice(0, 1)) {
-      pendentes.push({ data: prazoDaEtapa(e), texto: `${e.nome ?? nomeDaEtapa(e)}: ${dataComDia(prazoDaEtapa(e))}` });
-    }
+    for (const e of futuras) pendentes.push({ data: prazoDaEtapa(e), texto: `${e.nome}: ${dataComDia(prazoDaEtapa(e))}` });
     const proximos = pendentes
       .sort((x, y) => x.data.localeCompare(y.data))
       .slice(0, 3)
@@ -243,6 +255,8 @@ export function focoJoao(s: Sessao): Foco {
       return { texto: `O Cliente B começa a usar o sistema em ${dataCurta(INICIO_USO_CLIENTE_B)}. O treinamento presencial dos usuários está marcado para ${dataComDia(TREINAMENTO_PRESENCIAL)}.` };
     case 5:
       return { texto: "Acompanhar a adoção do Cliente B até a próxima medição, em 30/Out." };
+    case 6:
+      return { texto: `A adoção do Cliente B chegou a 82% na segunda medição, acima da meta de ${META_ADOCAO}%. Leve para as próximas implantações a prática de conferir cedo a participação das equipes no treinamento.` };
     default: {
       const efeito = efeitosDaDecisao(s);
       if (efeito) return { texto: efeito.paraJoao };
@@ -292,9 +306,12 @@ export function relatorioMaria(s: Sessao): RelatorioMaria {
       ...base,
       acao: `Nenhuma ação sua é necessária. O ${AGENTE} já orientou o João e acompanha a próxima entrega parecida, no Cliente B.`,
       porQue: [
-        { texto: `O teste do Cliente A aconteceu na ${dataComDia(pA.testeRealizado)}, dois dias úteis depois do previsto. A planilha de fornecedores chegou depois do prazo.`, fontes: ["cronograma-a"] },
         {
-          texto: "João avisou o cliente antes do prazo, mas de forma genérica. A dependência da Engenharia e o impacto sobre o teste só foram explicados no terceiro e-mail, depois do prazo.",
+          texto: `A planilha de fornecedores do Cliente A chegou na ${dataComDia(pA.recebida)}, depois do prazo de ${dataComDia(pA.prazo)}. O teste aconteceu na ${dataComDia(pA.testeRealizado)}, dois dias úteis depois do previsto.`,
+          fontes: ["cronograma-a"],
+        },
+        {
+          texto: "João pediu a planilha e reforçou o pedido antes do prazo. Também avisou o cliente, mas de forma genérica: não explicou a dependência da Engenharia nem as consequências de um atraso no envio.",
           fontes: ["emails-cliente-a"],
           registro: true,
         },
@@ -336,9 +353,31 @@ export function relatorioMaria(s: Sessao): RelatorioMaria {
     };
   }
 
+  if (m === 6) {
+    const u = adocao(ate);
+    const [m1, m2] = u.estado === "medido" ? u.janelas : [];
+    return {
+      ...base,
+      acao: `Nenhuma ação sua é necessária por enquanto. O ${AGENTE} reconheceu a iniciativa do João na conversa com ele.`,
+      porQue: [
+        {
+          texto:
+            m1 && m2
+              ? `Na segunda medição, ${m2.num} dos ${m2.den} usuários habilitados fizeram um pedido pelo sistema (${pct(m2.num, m2.den)}), acima da meta de ${META_ADOCAO}% acordada com o Cliente B. Na primeira, foram ${m1.num} (${pct(m1.num, m1.den)}).`
+              : "",
+          fontes: ["uso-cliente-b"],
+        },
+        {
+          texto: "Antes da primeira medição, João havia investigado por iniciativa própria a ausência de algumas equipes no treinamento, e o Bruno corrigiu a falha no envio do convite.",
+          fontes: ["emails-adocao"],
+        },
+        { texto: "Os dados não provam que a melhora veio só dessa iniciativa.", fontes: [] },
+      ],
+    };
+  }
+
   const r = recomendacao(s)!;
   const motivos: Motivo[] = r.porQue.filter((x) => x.texto);
-  if (r.ressalva) motivos.push({ texto: r.ressalva, fontes: [] });
   return { ...base, titulo: "Recomendação", acao: r.texto, porQue: motivos, temDecisao: true };
 }
 
@@ -349,7 +388,7 @@ export function relatorioMaria(s: Sessao): RelatorioMaria {
 export interface Referencia {
   kpi: KpiId;
   nome: string;
-  /** "9/10 etapas no prazo (90%)" ou nulo quando ainda não há medição. */
+  /** "12/13 etapas no prazo (92%)" ou nulo quando ainda não há medição. */
   resultado: string | null;
   valor: number | null;
   /** A referência mais alta que o resultado alcança. "abaixo": nenhuma. Nulo: sem medição. */
@@ -357,10 +396,6 @@ export interface Referencia {
   /** O comportamento observado até aqui e o nível de referência a que ele corresponde. Nulo: evidência insuficiente. */
   observado: { texto: string; nivel: Nivel } | null;
 }
-
-const NIVEIS_DESC: Nivel[] = ["senior", "pleno", "junior"];
-
-const alcanca = (valor: number, k: KpiId): Nivel | "abaixo" => NIVEIS_DESC.find((n) => valor >= KPIS[k].metas[n]) ?? "abaixo";
 
 function comportamento(s: Sessao, k: KpiId, m: number): Referencia["observado"] {
   if (k === "adocao") {
@@ -388,18 +423,18 @@ export function referencias(s: Sessao): Referencia[] {
     const observado = comportamento(s, k, m);
     if (k === "prazos") {
       const p = prazos(ate);
-      return { kpi: k, nome, resultado: `${p.num}/${p.den} etapas no prazo (${pct(p.num, p.den)})`, valor: p.valor, alcanca: alcanca(p.valor, k), observado };
+      return { kpi: k, nome, resultado: `${p.num}/${p.den} etapas no prazo (${pct(p.num, p.den)})`, valor: p.valor, alcanca: nivelAlcancado(p.valor, k), observado };
     }
     const u = adocao(ate);
     if (u.estado !== "medido") return { kpi: k, nome, resultado: null, valor: null, alcanca: null, observado };
-    return { kpi: k, nome, resultado: `${u.atual.num}/${u.atual.den} usuários com pedido real (${pct(u.atual.num, u.atual.den)})`, valor: u.atual.valor, alcanca: alcanca(u.atual.valor, k), observado };
+    return { kpi: k, nome, resultado: `${u.atual.num}/${u.atual.den} usuários com pedido real (${pct(u.atual.num, u.atual.den)})`, valor: u.atual.valor, alcanca: nivelAlcancado(u.atual.valor, k), observado };
   });
 }
 
 /** Cargo de hoje e, a partir do Evento 6, o nível de atuação proposto ou definido para a próxima implantação. São coisas diferentes. */
 export function posicaoDoJoao(s: Sessao): { cargo: string; proxima: string | null } {
   const cargo = `Cargo atual: ${PESSOAS.joao.cargo}.`;
-  if (momentoMaria(s) < 6) return { cargo, proxima: null };
+  if (momentoMaria(s) < 7) return { cargo, proxima: null };
   const efeito = efeitosDaDecisao(s);
   if (efeito) return { cargo, proxima: `Nível de atuação definido para a próxima implantação: ${NIVEL_ROTULO[efeito.escolha]}. O cargo não muda.` };
   const r = recomendacao(s);

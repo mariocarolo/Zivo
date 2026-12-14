@@ -1,4 +1,4 @@
-import { ETAPAS, HABILITADOS_CLIENTE_B, INICIO_USO_CLIENTE_B, JANELAS_USO, prazoDaEtapa, type Cliente, type Etapa, type JanelaUso } from "./records";
+import { ETAPAS, HABILITADOS_CLIENTE_B, INICIO_USO_CLIENTE_B, JANELAS_USO, KPIS, prazoDaEtapa, type Cliente, type Etapa, type JanelaUso, type KpiId, type Nivel } from "./records";
 import { valorPct } from "./datas";
 
 export interface Fracao {
@@ -8,6 +8,11 @@ export interface Fracao {
 }
 
 const fracao = (num: number, den: number): Fracao => ({ num, den, valor: valorPct(num, den) });
+
+const NIVEIS_DESC: Nivel[] = ["senior", "pleno", "junior"];
+
+/** A referência de senioridade mais alta que o resultado alcança. "abaixo": nenhuma. Usa o valor exato, não o arredondado da tela. */
+export const nivelAlcancado = (valor: number, k: KpiId): Nivel | "abaixo" => NIVEIS_DESC.find((n) => valor >= KPIS[k].metas[n]) ?? "abaixo";
 
 export interface ResultadoPrazos extends Fracao {
   etapas: (Etapa & { noPrazo: boolean })[];

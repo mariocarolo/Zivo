@@ -50,15 +50,15 @@ export const CLIENTES: Record<Cliente, { nome: string; contato: string }> = {
 export const ACOMPANHAMENTO_ATUAL = "Hoje, a Maria planeja as implantações e combina os cronogramas com os clientes. O João executa e acompanha as etapas combinadas.";
 
 /* ------------------------------------------------------------------ */
-/* Etapas dos projetos: dez por cliente                                */
+/* Etapas dos projetos: sete no Cliente A, seis no Cliente B          */
 /* ------------------------------------------------------------------ */
 
 export interface Etapa {
   id: string;
   cliente: Cliente;
   numero: number;
-  /** Só as etapas que participam da história têm nome descritivo. */
-  nome?: string;
+  /** O que foi combinado com o cliente, em poucas palavras. */
+  nome: string;
   /** Data original combinada com o cliente. */
   combinado: string;
   /**
@@ -71,48 +71,49 @@ export interface Etapa {
   remarcada?: true;
 }
 
+/**
+ * Só as etapas combinadas com o cliente contam para o indicador. O prazo da planilha
+ * de fornecedores, a importação pela Engenharia e as medições de adoção ficam nos
+ * registros abaixo (PLANILHAS e JANELAS_USO), como detalhes de apoio.
+ */
 export const ETAPAS: Etapa[] = [
-  { id: "a-1", cliente: "a", numero: 1, combinado: "2026-08-11", realizado: "2026-08-11" },
+  { id: "a-1", cliente: "a", numero: 1, nome: "Reunião de início do projeto", combinado: "2026-08-11", realizado: "2026-08-11" },
   { id: "a-2", cliente: "a", numero: 2, nome: "Cronograma aceito pelo cliente", combinado: "2026-08-14", realizado: "2026-08-14" },
-  { id: "a-3", cliente: "a", numero: 3, combinado: "2026-08-18", realizado: "2026-08-18" },
+  { id: "a-3", cliente: "a", numero: 3, nome: "Usuários e perfis de acesso cadastrados", combinado: "2026-08-18", realizado: "2026-08-18" },
   { id: "a-4", cliente: "a", numero: 4, nome: "Fluxo de aprovação configurado", combinado: "2026-08-21", realizado: "2026-08-20" },
-  { id: "a-5", cliente: "a", numero: 5, combinado: "2026-08-25", realizado: "2026-08-25" },
-  { id: "a-6", cliente: "a", numero: 6, combinado: "2026-08-26", realizado: "2026-08-26" },
   {
-    id: "a-7",
+    id: "a-5",
     cliente: "a",
-    numero: 7,
+    numero: 5,
     nome: "Teste do pedido de compra com Compras",
     combinado: "2026-08-31",
     realizado: "2026-09-02",
     remarcada: true,
   },
-  { id: "a-8", cliente: "a", numero: 8, combinado: "2026-09-01", realizado: "2026-09-01" },
-  { id: "a-9", cliente: "a", numero: 9, combinado: "2026-09-03", realizado: "2026-09-03" },
-  { id: "a-10", cliente: "a", numero: 10, nome: "Treinamento dos aprovadores", combinado: "2026-09-04", realizado: "2026-09-04" },
+  { id: "a-6", cliente: "a", numero: 6, nome: "Ajustes do teste concluídos", combinado: "2026-09-03", realizado: "2026-09-03" },
+  { id: "a-7", cliente: "a", numero: 7, nome: "Treinamento dos aprovadores", combinado: "2026-09-04", realizado: "2026-09-04" },
 
-  { id: "b-1", cliente: "b", numero: 1, combinado: "2026-09-08", realizado: "2026-09-08" },
+  { id: "b-1", cliente: "b", numero: 1, nome: "Reunião de início do projeto", combinado: "2026-09-08", realizado: "2026-09-08" },
   { id: "b-2", cliente: "b", numero: 2, nome: "Cronograma aceito pelo cliente", combinado: "2026-09-11", realizado: "2026-09-10" },
-  { id: "b-3", cliente: "b", numero: 3, combinado: "2026-09-15", realizado: "2026-09-15" },
-  { id: "b-4", cliente: "b", numero: 4, nome: "Fluxo de aprovação configurado", combinado: "2026-09-16", realizado: "2026-09-16" },
-  { id: "b-5", cliente: "b", numero: 5, nome: "Teste do pedido de compra com Compras", combinado: "2026-09-21", realizado: "2026-09-21" },
-  { id: "b-6", cliente: "b", numero: 6, combinado: "2026-09-24", realizado: "2026-09-24" },
-  { id: "b-7", cliente: "b", numero: 7, combinado: "2026-09-29", realizado: "2026-09-29" },
-  { id: "b-8", cliente: "b", numero: 8, nome: "Início do uso", combinado: "2026-10-02", realizado: "2026-10-02" },
-  { id: "b-9", cliente: "b", numero: 9, nome: "Treinamento presencial dos usuários", combinado: "2026-10-13", realizado: "2026-10-13" },
-  { id: "b-10", cliente: "b", numero: 10, combinado: "2026-10-27", realizado: "2026-10-27" },
+  { id: "b-3", cliente: "b", numero: 3, nome: "Fluxo de aprovação configurado", combinado: "2026-09-16", realizado: "2026-09-16" },
+  { id: "b-4", cliente: "b", numero: 4, nome: "Teste do pedido de compra com Compras", combinado: "2026-09-21", realizado: "2026-09-21" },
+  { id: "b-5", cliente: "b", numero: 5, nome: "Início do uso", combinado: "2026-10-02", realizado: "2026-10-02" },
+  { id: "b-6", cliente: "b", numero: 6, nome: "Treinamento presencial dos usuários", combinado: "2026-10-13", realizado: "2026-10-13" },
 ];
 
-/** "Etapa 3" ou "Etapa 7: Teste do pedido de compra com Compras". */
-export const nomeDaEtapa = (e: Etapa): string => (e.nome ? `Etapa ${e.numero}: ${e.nome}` : `Etapa ${e.numero}`);
+/** Os marcos da história, pelo que são, para que renumerar as etapas não mude nenhuma data. */
+const TESTE_DO_PEDIDO: Record<Cliente, string> = { a: "a-5", b: "b-4" };
+
+/** "Etapa 5: Teste do pedido de compra com Compras". */
+export const nomeDaEtapa = (e: Etapa): string => `Etapa ${e.numero}: ${e.nome}`;
 
 /** O prazo que vale para o indicador: a data original ou a nova data acordada com o cliente. */
 export const prazoDaEtapa = (e: Etapa): string => e.prazoAcordado ?? e.combinado;
 
 const etapa = (id: string) => ETAPAS.find((e) => e.id === id)!;
 export const INICIO_CLIENTE_B = etapa("b-1").combinado;
-export const INICIO_USO_CLIENTE_B = etapa("b-8").realizado;
-export const TREINAMENTO_PRESENCIAL = etapa("b-9").realizado;
+export const INICIO_USO_CLIENTE_B = etapa("b-5").realizado;
+export const TREINAMENTO_PRESENCIAL = etapa("b-6").realizado;
 
 /* ------------------------------------------------------------------ */
 /* Insumo do cliente: a planilha de fornecedores autorizados           */
@@ -137,8 +138,8 @@ export const PLANILHAS: Record<Cliente, PlanilhaFornecedores> = {
     recebida: "2026-08-31T10:32",
     importacaoReservada: "2026-08-28",
     importacaoFeita: "2026-09-01",
-    testeCombinado: etapa("a-7").combinado,
-    testeRealizado: etapa("a-7").realizado,
+    testeCombinado: etapa(TESTE_DO_PEDIDO.a).combinado,
+    testeRealizado: etapa(TESTE_DO_PEDIDO.a).realizado,
   },
   b: {
     cliente: "b",
@@ -147,8 +148,8 @@ export const PLANILHAS: Record<Cliente, PlanilhaFornecedores> = {
     recebida: "2026-09-17T10:40",
     importacaoReservada: "2026-09-18",
     importacaoFeita: "2026-09-18",
-    testeCombinado: etapa("b-5").combinado,
-    testeRealizado: etapa("b-5").realizado,
+    testeCombinado: etapa(TESTE_DO_PEDIDO.b).combinado,
+    testeRealizado: etapa(TESTE_DO_PEDIDO.b).realizado,
   },
 };
 
@@ -187,7 +188,7 @@ export const DESTINATARIO_BRUNO = BRUNO;
 
 export const ASSUNTO_CLIENTE_A = "Cadastro de fornecedores para o teste do Cliente A";
 
-/** Os três e-mails-fonte do Cliente A. São fixos. */
+/** Os dois e-mails-fonte do Cliente A: o pedido e o reforço. São fixos. */
 export const EMAILS_CLIENTE_A: Email[] = [
   {
     id: "cliente-a-1",
@@ -204,16 +205,7 @@ export const EMAILS_CLIENTE_A: Email[] = [
     para: ANDRE,
     quando: "2026-08-26T15:20",
     assunto: ASSUNTO_CLIENTE_A,
-    corpo: "André, conseguiu localizar o arquivo? Se algum campo estiver difícil de exportar, me avise que eu ajudo a conferir o formato. João.",
-  },
-  {
-    id: "cliente-a-3",
-    de: JOAO,
-    para: ANDRE,
-    quando: "2026-08-27T14:05",
-    assunto: ASSUNTO_CLIENTE_A,
-    corpo:
-      "André, ainda não recebemos a planilha. A Engenharia reservou a sexta para cadastrar os fornecedores. Se o arquivo chegar só na segunda, teremos que remarcar o teste em que você cria um pedido e confere quem recebe a aprovação. Quando consegue enviar? João.",
+    corpo: "André, boa tarde!\n\nVocê conseguiu avançar com o envio da planilha? Seguimos contando com o recebimento até amanhã, às 12h.\n\nObrigado,\nJoão",
   },
 ];
 
@@ -229,7 +221,7 @@ export const WHATSAPP_EXEMPLO = {
   altura: 688,
   quando: "2026-08-25T19:12",
   texto:
-    "André, tudo bem? Só reforçando que precisamos receber a planilha até quinta ao meio-dia. Se atrasar, corremos o risco de comprometer o cronograma da implantação. Consegue me confirmar se está tudo certo?",
+    "André, tudo bem? Só reforçando que precisamos receber a planilha até quinta ao meio-dia. É importante pra gente não acabar atrasando as coisas por aqui. Consegue me confirmar se está tudo certo?",
 };
 
 export const ASSUNTO_CLIENTE_B = "Planilha de fornecedores para o teste do Cliente B";
@@ -350,7 +342,7 @@ export const NIVEL_ROTULO: Record<Nivel, string> = { junior: "Júnior", pleno: "
 export type FonteId = "emails-cliente-a" | "cronograma-a" | "cronograma-b" | "fila-engenharia" | "emails-adocao" | "uso-cliente-b" | "email-cliente-b-enviado";
 
 export const FONTES: Record<FonteId, { sistema: string; titulo: string; ficticia?: string }> = {
-  "emails-cliente-a": { sistema: "Google Workspace · Gmail", titulo: "3 e-mails do João para o André" },
+  "emails-cliente-a": { sistema: "Google Workspace · Gmail", titulo: `${EMAILS_CLIENTE_A.length} e-mails do João para o André` },
   "cronograma-a": { sistema: "Google Workspace · Planilhas", titulo: "Cronograma do Cliente A" },
   "cronograma-b": { sistema: "Google Workspace · Planilhas", titulo: "Cronograma do Cliente B" },
   "fila-engenharia": { sistema: "Slack · #eng-implantacao", titulo: "Fila da Engenharia na semana de 31/Ago" },

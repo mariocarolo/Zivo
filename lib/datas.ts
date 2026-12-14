@@ -81,11 +81,13 @@ export function diasUteisEntre(de: string, ate: string): number {
   return n;
 }
 
-/** Percentual em formato brasileiro, com no máximo uma casa: 90%, 94,7%. */
+/**
+ * Percentual como aparece nas telas, em número inteiro: 12/13 vira 92%. A comparação
+ * com as referências usa o valor exato (`valorPct`), nunca o arredondado.
+ */
 export function pct(num: number, den: number): string {
   if (!den) return "—";
-  const v = Math.round((num / den) * 1000) / 10;
-  return `${String(v).replace(".", ",")}%`;
+  return `${Math.round((num / den) * 100)}%`;
 }
 
 export function valorPct(num: number, den: number): number {

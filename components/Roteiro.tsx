@@ -1,12 +1,12 @@
 "use client";
 
 import { dataLongaMaiuscula } from "@/lib/datas";
-import { CAPITULOS, PASSOS, ULTIMO_PASSO, hojeDe, travaDoPasso } from "@/lib/sessao";
+import { CAPITULOS, PASSOS, TOTAL_EVENTOS, ULTIMO_PASSO, hojeDe, travaDoPasso } from "@/lib/sessao";
 import { useApp } from "./contexto";
 
 const LUGAR = { joao: "Painel do João", maria: "Painel da Maria", lideranca: "Visão da liderança" } as const;
 
-/** A linha do tempo da demonstração: três capítulos, sete eventos, um de cada vez, sem mostrar o que ainda não aconteceu. */
+/** A linha do tempo da demonstração: três capítulos, sete eventos e o passo 5.1, um de cada vez, sem mostrar o que ainda não aconteceu. */
 export function Roteiro() {
   const { s, avancar, voltar, ir } = useApp();
   const passo = PASSOS[s.passo];
@@ -38,7 +38,7 @@ export function Roteiro() {
             <span className="roteiro-capitulo">
               Capítulo {passo.capitulo}: {CAPITULOS[passo.capitulo - 1]} ·{" "}
             </span>
-            Evento {s.passo + 1}/{PASSOS.length} · {passo.semanas} · {dataLongaMaiuscula(hojeDe(s))}
+            Evento {passo.numero}/{TOTAL_EVENTOS} · {passo.semanas} · {dataLongaMaiuscula(hojeDe(s))}
           </p>
           <h1>{passo.titulo}</h1>
           <p className="roteiro-guia">{passo.subtitulo}</p>

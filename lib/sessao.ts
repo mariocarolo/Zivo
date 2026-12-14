@@ -5,13 +5,15 @@ export type Persona = "joao" | "maria" | "lideranca";
 export type Aba = "painel" | "slack";
 
 /* ------------------------------------------------------------------ */
-/* Três capítulos, sete eventos                                        */
+/* Três capítulos, sete eventos e um passo intermediário (5.1)         */
 /* ------------------------------------------------------------------ */
 
 export const CAPITULOS = ["Entender o desempenho", "Desenvolver o colaborador", "Tomar melhores decisões"] as const;
 
 export interface Passo {
-  id: "inicio" | "clienteA" | "equipe" | "clienteB" | "adocao" | "decisao" | "lideranca";
+  id: "inicio" | "clienteA" | "equipe" | "clienteB" | "adocao" | "medicao2" | "decisao" | "lideranca";
+  /** Como o evento aparece ao visitante: "1" a "7", e "5.1" para o passo entre os Eventos 5 e 6. */
+  numero: string;
   capitulo: 1 | 2 | 3;
   semanas: string;
   /** Nome curto, para o trilho. */
@@ -25,6 +27,7 @@ export interface Passo {
 export const PASSOS: Passo[] = [
   {
     id: "inicio",
+    numero: "1",
     capitulo: 1,
     semanas: "Semana 2",
     curto: "Dia a dia do João",
@@ -34,6 +37,7 @@ export const PASSOS: Passo[] = [
   },
   {
     id: "clienteA",
+    numero: "2",
     capitulo: 1,
     semanas: "Semana 4",
     curto: "Teste do Cliente A",
@@ -43,6 +47,7 @@ export const PASSOS: Passo[] = [
   },
   {
     id: "equipe",
+    numero: "3",
     capitulo: 1,
     semanas: "Semana 4",
     curto: "Visão da Maria",
@@ -52,6 +57,7 @@ export const PASSOS: Passo[] = [
   },
   {
     id: "clienteB",
+    numero: "4",
     capitulo: 2,
     semanas: "Semana 6",
     curto: "E-mail ao Cliente B",
@@ -61,6 +67,7 @@ export const PASSOS: Passo[] = [
   },
   {
     id: "adocao",
+    numero: "5",
     capitulo: 2,
     semanas: "Semana 10",
     curto: "Iniciativa no treinamento",
@@ -69,7 +76,18 @@ export const PASSOS: Passo[] = [
     onde: { persona: "joao", aba: "slack" },
   },
   {
+    id: "medicao2",
+    numero: "5.1",
+    capitulo: 2,
+    semanas: "Semana 12",
+    curto: "Segunda medição",
+    titulo: "O que aconteceu duas semanas depois?",
+    subtitulo: "A segunda medição de adoção foi concluída. Veja como o agente acompanha os resultados e reconhece a iniciativa do João.",
+    onde: { persona: "joao", aba: "slack" },
+  },
+  {
     id: "decisao",
+    numero: "6",
     capitulo: 3,
     semanas: "Semana 12",
     curto: "Decisão da Maria",
@@ -79,6 +97,7 @@ export const PASSOS: Passo[] = [
   },
   {
     id: "lideranca",
+    numero: "7",
     capitulo: 3,
     semanas: "Semana 12",
     curto: "Visão da liderança",
@@ -93,8 +112,11 @@ export const PASSO_CLIENTE_A = 1;
 export const PASSO_EQUIPE = 2;
 export const PASSO_CLIENTE_B = 3;
 export const PASSO_ADOCAO = 4;
-export const PASSO_DECISAO = 5;
-export const PASSO_LIDERANCA = 6;
+export const PASSO_MEDICAO2 = 5;
+export const PASSO_DECISAO = 6;
+export const PASSO_LIDERANCA = 7;
+/** Os eventos principais continuam sendo sete: o 5.1 é um passo dentro da sequência, sem número próprio. */
+export const TOTAL_EVENTOS = PASSOS.filter((p) => /^\d+$/.test(p.numero)).length;
 
 /* ------------------------------------------------------------------ */
 /* Estado da sessão de cada visitante (fica só no navegador)           */
@@ -137,7 +159,7 @@ export interface DecisaoMaria {
   em: number;
 }
 
-export const VERSAO = 8;
+export const VERSAO = 9;
 
 export interface Sessao {
   v: typeof VERSAO;
@@ -215,7 +237,8 @@ type Tempo = Pick<Sessao, "passo" | "rascunho">;
  * e voltado.
  *  -1 sexta, 21/Ago (semana 2)           0 Cliente A, quinta, 03/Set  1 quinzena fechada em 04/Set
  *   2 Cliente B, 14/Set, antes do envio  3 Cliente B, 21/Set, depois do envio
- *   5 primeira medição, 16/Out           6 segunda medição, 30/Out
+ *   5 primeira medição, 16/Out           6 segunda medição, 30/Out (Evento 5.1)
+ *   7 30/Out, com a recomendação e a decisão da Maria (Eventos 6 e 7)
  */
 export function momento(s: Tempo): number {
   switch (PASSOS[s.passo].id) {
@@ -229,12 +252,14 @@ export function momento(s: Tempo): number {
       return s.rascunho.enviado ? 3 : 2;
     case "adocao":
       return 5;
-    default:
+    case "medicao2":
       return 6;
+    default:
+      return 7;
   }
 }
 
-const HOJE: Record<number, string> = { [-1]: "2026-08-21", 0: "2026-09-03", 1: "2026-09-04", 2: "2026-09-14", 3: "2026-09-21", 5: "2026-10-16", 6: "2026-10-30" };
+const HOJE: Record<number, string> = { [-1]: "2026-08-21", 0: "2026-09-03", 1: "2026-09-04", 2: "2026-09-14", 3: "2026-09-21", 5: "2026-10-16", 6: "2026-10-30", 7: "2026-10-30" };
 
 /** Data de referência: nada posterior a ela entra nos indicadores nem nas fontes. */
 export const hojeDe = (s: Tempo): string => HOJE[momento(s)];
